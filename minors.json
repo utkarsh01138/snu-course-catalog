@@ -1,0 +1,900 @@
+[
+  {
+    "id": "che",
+    "name": "Chemical Engineering",
+    "department": "Chemical Engineering",
+    "school": "School of Engineering",
+    "tracks": [
+      {
+        "id": "default",
+        "name": "All Majors",
+        "totalCredits": 18,
+        "baskets": [
+          {
+            "name": "Core Courses (all 5 required)",
+            "minCredits": 18,
+            "courses": [
+              { "code": "CHD 2001", "title": "Material & Energy Balance", "credits": 4 },
+              { "code": "CHD 2003", "title": "Fluid Mechanics", "credits": 3 },
+              { "code": "CHD 2007", "title": "Heat Transfer", "credits": 3 },
+              { "code": "CHD 3001", "title": "Chemical Reaction Engineering", "credits": 4 },
+              { "code": "CHD 3002", "title": "Mass Transfer", "credits": 4 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "civ",
+    "name": "Civil Engineering",
+    "department": "Civil Engineering",
+    "school": "School of Engineering",
+    "tracks": [
+      {
+        "id": "mech-chem",
+        "name": "Mechanical / Chemical Engg",
+        "totalCredits": 18,
+        "baskets": [
+          {
+            "name": "Minor Courses (min 18 credits)",
+            "minCredits": 18,
+            "courses": [
+              { "code": "CED 2002", "title": "Elements of Surveying", "credits": 3 },
+              { "code": "CED 2001", "title": "Building Information Modelling (BIM)", "credits": 2 },
+              { "code": "CED 2006", "title": "Concrete Technology", "credits": 3 },
+              { "code": "CED 2008", "title": "Geotechnical Engineering", "credits": 4 },
+              { "code": "CED 3004", "title": "Transportation Engineering-I", "credits": 4 },
+              { "code": "CED 2009", "title": "Hydraulic Engineering", "credits": 3 },
+              { "code": "CED 3005", "title": "Environmental Engineering", "credits": 4 },
+              { "code": "CED 3006", "title": "Remote Sensing and GIS", "credits": 3 }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "cse-ece",
+        "name": "CSE / ECE",
+        "totalCredits": 18,
+        "baskets": [
+          {
+            "name": "Compulsory Courses",
+            "minCredits": 8,
+            "courses": [
+              { "code": "CED 2002", "title": "Elements of Surveying", "credits": 3 },
+              { "code": "CED 2001", "title": "Building Information Modelling (BIM)", "credits": 2 },
+              { "code": "CED 2006", "title": "Concrete Technology", "credits": 3 }
+            ]
+          },
+          {
+            "name": "Optional Courses (min 10 credits)",
+            "minCredits": 10,
+            "courses": [
+              { "code": "CED 2008", "title": "Geotechnical Engineering", "credits": 4 },
+              { "code": "CED 3004", "title": "Transportation Engineering-I", "credits": 4 },
+              { "code": "CED 2009", "title": "Hydraulic Engineering", "credits": 3 },
+              { "code": "CED 3005", "title": "Environmental Engineering", "credits": 4 },
+              { "code": "CED 2004", "title": "Mechanics of Fluid", "credits": 4 },
+              { "code": "CED 2003", "title": "Mechanics of Solids", "credits": 4 }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "non-soe",
+        "name": "Non-SoE (Science 10+2)",
+        "totalCredits": 19,
+        "baskets": [
+          {
+            "name": "Compulsory Courses",
+            "minCredits": 9,
+            "courses": [
+              { "code": "CED 1001", "title": "Forces in Action", "credits": 3 },
+              { "code": "CED 2002", "title": "Elements of Surveying", "credits": 3 },
+              { "code": "CED 2006", "title": "Concrete Technology", "credits": 3 }
+            ]
+          },
+          {
+            "name": "Optional Courses (min 10 credits)",
+            "minCredits": 10,
+            "courses": [
+              { "code": "CED 2008", "title": "Geotechnical Engineering", "credits": 4 },
+              { "code": "CED 3004", "title": "Transportation Engineering-I", "credits": 4 },
+              { "code": "CED 2009", "title": "Hydraulic Engineering", "credits": 3 },
+              { "code": "CED 3005", "title": "Environmental Engineering", "credits": 4 },
+              { "code": "CED 2004", "title": "Mechanics of Fluid", "credits": 4 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cse",
+    "name": "Computer Science and Engineering",
+    "department": "Computer Science & Engineering",
+    "school": "School of Engineering",
+    "tracks": [
+      {
+        "id": "track-a",
+        "name": "Track A (Without CSD1001)",
+        "totalCredits": 18,
+        "baskets": [
+          {
+            "name": "Core Courses",
+            "minCredits": 8,
+            "courses": [
+              { "code": "CSD 1001", "title": "Problem Solving Using Programming", "credits": 4 },
+              { "code": "CSD 2001", "title": "Data Structures and Algorithms", "credits": 4 }
+            ]
+          },
+          {
+            "name": "Elective Basket 1 (min 10 credits)",
+            "minCredits": 10,
+            "courses": [
+              { "code": "CSD 3001", "title": "Operating Systems", "credits": 4 },
+              { "code": "CSD 2002", "title": "Discrete Mathematics", "credits": 4 },
+              { "code": "CSD 2003", "title": "Computer Organization", "credits": 5 },
+              { "code": "CSD 2004", "title": "Object Oriented Programming", "credits": 4 },
+              { "code": "CSD 4001", "title": "Computer Networks", "credits": 4 },
+              { "code": "CSD 2008", "title": "Introduction to Database Systems", "credits": 4 },
+              { "code": "CSD 4901", "title": "Software Engineering", "credits": 3 }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "track-b",
+        "name": "Track B (With CSD1001)",
+        "totalCredits": 18,
+        "baskets": [
+          {
+            "name": "Core Course",
+            "minCredits": 4,
+            "courses": [
+              { "code": "CSD 2001", "title": "Data Structures and Algorithms", "credits": 4 }
+            ]
+          },
+          {
+            "name": "Elective Basket 1 (min 14 credits)",
+            "minCredits": 14,
+            "courses": [
+              { "code": "CSD 3001", "title": "Operating Systems", "credits": 4 },
+              { "code": "CSD 2002", "title": "Discrete Mathematics", "credits": 4 },
+              { "code": "CSD 2003", "title": "Computer Organization", "credits": 5 },
+              { "code": "CSD 2004", "title": "Object Oriented Programming", "credits": 4 },
+              { "code": "CSD 4001", "title": "Computer Networks", "credits": 4 },
+              { "code": "CSD 2008", "title": "Introduction to Database Systems", "credits": 4 },
+              { "code": "CSD 4901", "title": "Software Engineering", "credits": 3 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ece",
+    "name": "Electrical and Computer Engineering",
+    "department": "Electrical Engineering",
+    "school": "School of Engineering",
+    "tracks": [
+      {
+        "id": "default",
+        "name": "All Majors",
+        "totalCredits": 19,
+        "baskets": [
+          {
+            "name": "Core Courses Basket (min 16 credits)",
+            "minCredits": 16,
+            "courses": [
+              { "code": "ECE 2002", "title": "Digital Electronics", "credits": 4 },
+              { "code": "ECE 2003", "title": "Signal Representation and Processing", "credits": 4 },
+              { "code": "ECE 2007", "title": "Principles of Communication Engineering", "credits": 4 },
+              { "code": "ECE 3003", "title": "Embedded Systems Hardware", "credits": 4 },
+              { "code": "ECE 3328", "title": "Digital Design with FPGAs", "credits": 4 }
+            ]
+          },
+          {
+            "name": "Elective Courses Basket (min 3 credits)",
+            "minCredits": 3,
+            "courses": [
+              { "code": "ECE 3002", "title": "Computer Communication Networks", "credits": 4 },
+              { "code": "ECE 3004", "title": "Artificial Intelligence and Machine Learning", "credits": 3 },
+              { "code": "ECE 3309", "title": "Introduction to Robotics", "credits": 4 },
+              { "code": "ECE 3320", "title": "Quantum Computing", "credits": 4 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "med",
+    "name": "Mechanical Engineering",
+    "department": "Mechanical Engineering",
+    "school": "School of Engineering",
+    "tracks": [
+      {
+        "id": "soe",
+        "name": "SoE Students",
+        "totalCredits": 20,
+        "baskets": [
+          {
+            "name": "Core Courses (13 credits)",
+            "minCredits": 13,
+            "courses": [
+              { "code": "MED 2002", "title": "Manufacturing Technology I", "credits": 3 },
+              { "code": "MED 2003", "title": "Mechanics of Solids", "credits": 4 },
+              { "code": "MED 2005", "title": "Engineering Thermodynamics", "credits": 3 },
+              { "code": "MED 2006", "title": "Principles of Industrial Engineering", "credits": 3 }
+            ]
+          },
+          {
+            "name": "Elective Basket 1 (min 7 credits)",
+            "minCredits": 7,
+            "courses": [
+              { "code": "MED 2004", "title": "Mechanics of Fluids", "credits": 4 },
+              { "code": "MED 3001", "title": "Kinematics & Dynamics of Machines", "credits": 4 },
+              { "code": "MED 3002", "title": "Manufacturing Technology II", "credits": 3 },
+              { "code": "MED 3005", "title": "Heat & Mass Transfer", "credits": 4 },
+              { "code": "MED 4001", "title": "Operations Research", "credits": 3 },
+              { "code": "MED 4003", "title": "Machine Design", "credits": 3 }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "non-soe",
+        "name": "Non-SoE Students",
+        "totalCredits": 20,
+        "baskets": [
+          {
+            "name": "Core Courses (14 credits)",
+            "minCredits": 14,
+            "courses": [
+              { "code": "MED 1002", "title": "Design to Reality: CAD & 3D Printing", "credits": 2 },
+              { "code": "CED 1001", "title": "Forces in Action", "credits": 3 },
+              { "code": "MED 2002", "title": "Manufacturing Technology I", "credits": 3 },
+              { "code": "MED 2005", "title": "Engineering Thermodynamics", "credits": 3 },
+              { "code": "MED 2006", "title": "Principles of Industrial Engineering", "credits": 3 }
+            ]
+          },
+          {
+            "name": "Elective Basket 1 (min 6 credits)",
+            "minCredits": 6,
+            "courses": [
+              { "code": "MED 2003", "title": "Mechanics of Solids", "credits": 4 },
+              { "code": "MED 2004", "title": "Mechanics of Fluids", "credits": 4 },
+              { "code": "MED 3001", "title": "Kinematics & Dynamics of Machines", "credits": 4 },
+              { "code": "MED 3002", "title": "Manufacturing Technology II", "credits": 3 },
+              { "code": "MED 3005", "title": "Heat & Mass Transfer", "credits": 4 },
+              { "code": "MED 4001", "title": "Operations Research", "credits": 3 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "arts",
+    "name": "Arts",
+    "department": "Art, Media and Performance",
+    "school": "School of Humanities & Soc Sci",
+    "tracks": [
+      {
+        "id": "default",
+        "name": "All Majors",
+        "totalCredits": 16,
+        "baskets": [
+          {
+            "name": "Core Course",
+            "minCredits": 4,
+            "courses": [
+              { "code": "AMP 1007", "title": "Critical Art History: An Introduction", "credits": 4 }
+            ]
+          },
+          {
+            "name": "Elective Basket 1 (take any 2)",
+            "minCredits": 8,
+            "courses": [
+              { "code": "AMP 1001", "title": "Explorations in 2D", "credits": 4 },
+              { "code": "AMP 1002", "title": "Enactments of Observation and Perception", "credits": 4 },
+              { "code": "AMP 2001", "title": "Comics: Text and Image Exploration", "credits": 4 }
+            ]
+          },
+          {
+            "name": "Elective Basket 2 (take any 1)",
+            "minCredits": 4,
+            "courses": [
+              { "code": "AMP 4001", "title": "Film and the Moving Image", "credits": 4 },
+              { "code": "AMP 2003", "title": "The Photographic Image", "credits": 4 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dance",
+    "name": "Dance",
+    "department": "Art, Media and Performance",
+    "school": "School of Humanities & Soc Sci",
+    "tracks": [
+      {
+        "id": "default",
+        "name": "All Majors",
+        "totalCredits": 16,
+        "baskets": [
+          {
+            "name": "Core Course",
+            "minCredits": 4,
+            "courses": [
+              { "code": "AMP 1005", "title": "Body, Gesture and Performance", "credits": 4 }
+            ]
+          },
+          {
+            "name": "Elective Basket 1 (any 1)",
+            "minCredits": 4,
+            "courses": [
+              { "code": "AMP 1006", "title": "Dance and Identity", "credits": 4 },
+              { "code": "AMP 2007", "title": "Dance Technique", "credits": 4 }
+            ]
+          },
+          {
+            "name": "Elective Basket 2 (any 2)",
+            "minCredits": 8,
+            "courses": [
+              { "code": "AMP 2008", "title": "Writing Bodies", "credits": 4 },
+              { "code": "AMP 3002", "title": "Movement and Meaning", "credits": 4 },
+              { "code": "AMP 6022", "title": "Body, Performativity and Politics", "credits": 4 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "design",
+    "name": "Design",
+    "department": "Design",
+    "school": "School of Humanities & Soc Sci",
+    "tracks": [
+      {
+        "id": "default",
+        "name": "All Majors (Product / Visual Comm)",
+        "totalCredits": 18,
+        "baskets": [
+          {
+            "name": "Core Courses (10 credits)",
+            "minCredits": 10,
+            "courses": [
+              { "code": "DES 1101", "title": "Elements and Principles of Design", "credits": 4 },
+              { "code": "DES 2008", "title": "Design Practice 1", "credits": 3 },
+              { "code": "DES 3003", "title": "Design Practice 2", "credits": 3 }
+            ]
+          },
+          {
+            "name": "Elective Basket 1: Visual Communication (min 4 cr)",
+            "minCredits": 4,
+            "courses": [
+              { "code": "DES 1007", "title": "Visual Communication 1", "credits": 4 },
+              { "code": "DES 2002", "title": "Visual Communication 2", "credits": 4 }
+            ]
+          },
+          {
+            "name": "Elective Basket 2: Product Design (min 4 cr)",
+            "minCredits": 4,
+            "courses": [
+              { "code": "DES 1008", "title": "Human Centered Design Methods", "credits": 4 },
+              { "code": "DES 2003", "title": "Human Factors Engineering", "credits": 4 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "eco",
+    "name": "Economics",
+    "department": "Economics",
+    "school": "School of Humanities & Soc Sci",
+    "tracks": [
+      {
+        "id": "sci-eng",
+        "name": "Science & Engineering Majors",
+        "totalCredits": 20,
+        "baskets": [
+          {
+            "name": "Core Courses",
+            "minCredits": 8,
+            "courses": [
+              { "code": "ECO 1001", "title": "Principles of Micro", "credits": 4 },
+              { "code": "ECO 2001", "title": "Intermediate Micro I", "credits": 4 }
+            ]
+          },
+          {
+            "name": "Elective Basket (min 12 credits)",
+            "minCredits": 12,
+            "courses": [
+              { "code": "ECO 1002", "title": "Principles of Macro", "credits": 4 },
+              { "code": "ECO 1013", "title": "Probability and Statistics", "credits": 4 },
+              { "code": "ECO 2002", "title": "Intermediate Macro", "credits": 4 },
+              { "code": "ECO 2003", "title": "Introduction to Econometrics", "credits": 4 },
+              { "code": "ECO 2101", "title": "Intermediate Micro II", "credits": 4 },
+              { "code": "ECO 3101", "title": "Development Economics", "credits": 4 },
+              { "code": "ECO 3102", "title": "International Economics", "credits": 4 },
+              { "code": "ECO 4202", "title": "Money & Banking", "credits": 4 },
+              { "code": "ECO 4203", "title": "Environmental Economics", "credits": 4 },
+              { "code": "ECO 4401", "title": "Public Economics", "credits": 4 },
+              { "code": "ECO 4803", "title": "Data Handling", "credits": 4 }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "shss",
+        "name": "SHSS Majors",
+        "totalCredits": 20,
+        "baskets": [
+          {
+            "name": "Core Courses",
+            "minCredits": 12,
+            "courses": [
+              { "code": "ECO 1001", "title": "Principles of Micro", "credits": 4 },
+              { "code": "ECO 1004", "title": "Math for Economics", "credits": 4 },
+              { "code": "ECO 2001", "title": "Intermediate Micro I", "credits": 4 }
+            ]
+          },
+          {
+            "name": "Elective Basket (min 8 credits)",
+            "minCredits": 8,
+            "courses": [
+              { "code": "ECO 2002", "title": "Intermediate Macro", "credits": 4 },
+              { "code": "ECO 2003", "title": "Introduction to Econometrics", "credits": 4 },
+              { "code": "ECO 2101", "title": "Intermediate Micro II", "credits": 4 },
+              { "code": "ECO 3101", "title": "Development Economics", "credits": 4 },
+              { "code": "ECO 3102", "title": "International Economics", "credits": 4 },
+              { "code": "ECO 4202", "title": "Money & Banking", "credits": 4 },
+              { "code": "ECO 4203", "title": "Environmental Economics", "credits": 4 },
+              { "code": "ECO 4401", "title": "Public Economics", "credits": 4 },
+              { "code": "ECO 4803", "title": "Data Handling", "credits": 4 }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bms",
+        "name": "BMS Major",
+        "totalCredits": 20,
+        "baskets": [
+          {
+            "name": "Core Courses",
+            "minCredits": 8,
+            "courses": [
+              { "code": "ECO 1004", "title": "Math for Economics", "credits": 4 },
+              { "code": "ECO 2001", "title": "Intermediate Micro I", "credits": 4 }
+            ]
+          },
+          {
+            "name": "Elective Basket (min 12 credits)",
+            "minCredits": 12,
+            "courses": [
+              { "code": "ECO 1013", "title": "Probability and Statistics", "credits": 4 },
+              { "code": "ECO 2002", "title": "Intermediate Macro", "credits": 4 },
+              { "code": "ECO 2003", "title": "Introduction to Econometrics", "credits": 4 },
+              { "code": "ECO 2101", "title": "Intermediate Micro II", "credits": 4 },
+              { "code": "ECO 3101", "title": "Development Economics", "credits": 4 },
+              { "code": "ECO 3102", "title": "International Economics", "credits": 4 },
+              { "code": "ECO 4202", "title": "Money & Banking", "credits": 4 },
+              { "code": "ECO 4203", "title": "Environmental Economics", "credits": 4 },
+              { "code": "ECO 4401", "title": "Public Economics", "credits": 4 },
+              { "code": "ECO 4803", "title": "Data Handling", "credits": 4 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "eng",
+    "name": "English",
+    "department": "English",
+    "school": "School of Humanities & Soc Sci",
+    "tracks": [
+      {
+        "id": "default",
+        "name": "All Majors",
+        "totalCredits": 16,
+        "baskets": [
+          {
+            "name": "Core Courses",
+            "minCredits": 8,
+            "courses": [
+              { "code": "ENG 1001", "title": "The Language Game of Literature", "credits": 4 },
+              { "code": "ENG 2041", "title": "Shakespeare and his Contemporaries", "credits": 4 }
+            ]
+          },
+          {
+            "name": "Elective Basket 1 (any 2)",
+            "minCredits": 8,
+            "courses": [
+              { "code": "ENG 2042", "title": "Linguistic Approaches to Literature", "credits": 4 },
+              { "code": "ENG 3040", "title": "The Fundamentals of Creative Writing", "credits": 4 },
+              { "code": "ENG 3043", "title": "Landmarks in the Novel Form", "credits": 4 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "film",
+    "name": "Film",
+    "department": "Art, Media and Performance",
+    "school": "School of Humanities & Soc Sci",
+    "tracks": [
+      {
+        "id": "default",
+        "name": "All Majors",
+        "totalCredits": 16,
+        "baskets": [
+          {
+            "name": "Core Course",
+            "minCredits": 4,
+            "courses": [
+              { "code": "AMP 1003", "title": "Image and Sound Studio", "credits": 4 }
+            ]
+          },
+          {
+            "name": "Elective Basket 1 (take any 3)",
+            "minCredits": 12,
+            "courses": [
+              { "code": "AMP 3001", "title": "Production", "credits": 4 },
+              { "code": "AMP 1004", "title": "Interpreting Cinema", "credits": 4 },
+              { "code": "AMP 2003", "title": "The Photographic Image", "credits": 4 },
+              { "code": "AMP 4001", "title": "Film and the Moving Image", "credits": 4 },
+              { "code": "AMP 2006", "title": "Editing and Post Production", "credits": 4 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ir",
+    "name": "International Relations",
+    "department": "International Relations & Governance",
+    "school": "School of Humanities & Soc Sci",
+    "tracks": [
+      {
+        "id": "default",
+        "name": "All Majors",
+        "totalCredits": 20,
+        "baskets": [
+          {
+            "name": "Compulsory Courses",
+            "minCredits": 8,
+            "courses": [
+              { "code": "INT 1001", "title": "Introduction to International Relations", "credits": 4 },
+              { "code": "INT 1003", "title": "Theorising International Relations", "credits": 4 }
+            ]
+          },
+          {
+            "name": "Elective Basket (choose 3: one each from 200, 300, 400 level)",
+            "minCredits": 12,
+            "courses": [
+              { "code": "INT 2007", "title": "Introduction to International Political Economy", "credits": 4 },
+              { "code": "INT 2004", "title": "International Security", "credits": 4 },
+              { "code": "INT 3004", "title": "International Law and World Politics", "credits": 4 },
+              { "code": "INT 2005", "title": "Science, Technology and International Relations", "credits": 4 },
+              { "code": "INT 3021", "title": "China in Global Politics", "credits": 4 },
+              { "code": "INT 3046", "title": "Cognition, Psychology, and Politics", "credits": 4 },
+              { "code": "INT 3042", "title": "Science Diplomacy", "credits": 4 },
+              { "code": "INT 2018", "title": "Globalisation in Critical Perspectives", "credits": 4 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "media",
+    "name": "Media",
+    "department": "Art, Media and Performance",
+    "school": "School of Humanities & Soc Sci",
+    "tracks": [
+      {
+        "id": "default",
+        "name": "All Majors",
+        "totalCredits": 16,
+        "baskets": [
+          {
+            "name": "Core Course",
+            "minCredits": 4,
+            "courses": [
+              { "code": "AMP 1003", "title": "Image and Sound Studio", "credits": 4 }
+            ]
+          },
+          {
+            "name": "Elective Basket 1 (take any 2)",
+            "minCredits": 8,
+            "courses": [
+              { "code": "AMP 2002", "title": "Interactive Media", "credits": 4 },
+              { "code": "AMP 2003", "title": "The Photographic Image", "credits": 4 },
+              { "code": "AMP 4001", "title": "Film and the Moving Image", "credits": 4 }
+            ]
+          },
+          {
+            "name": "Elective Basket 2 (take any 1)",
+            "minCredits": 4,
+            "courses": [
+              { "code": "AMP 2001", "title": "Comics: Text and Image Exploration", "credits": 4 },
+              { "code": "AMP 2004", "title": "Communicating the Environment", "credits": 4 },
+              { "code": "AMP 3001", "title": "Production", "credits": 4 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mgmt",
+    "name": "Management",
+    "department": "Management",
+    "school": "School of Mgnt & Entrepre",
+    "tracks": [
+      {
+        "id": "default",
+        "name": "All Majors",
+        "totalCredits": 16,
+        "baskets": [
+          {
+            "name": "Core Courses (complete at least 3)",
+            "minCredits": 7,
+            "courses": [
+              { "code": "MKT 1001", "title": "Principles of Marketing", "credits": 3 },
+              { "code": "FAC 1005", "title": "Financial Reporting", "credits": 3 },
+              { "code": "DOM 2001", "title": "Operations Management", "credits": 2 },
+              { "code": "OHM 2001", "title": "Human Resource Management", "credits": 2 }
+            ]
+          },
+          {
+            "name": "Approved Elective Pool (complete at least 2)",
+            "minCredits": 4,
+            "courses": [
+              { "code": "DOM 3002", "title": "Project Management", "credits": 2 },
+              { "code": "DOM 3007", "title": "Simulation Modelling & Optimization of Supply Chains", "credits": 2 },
+              { "code": "OHM 4002", "title": "Group Dynamics for Teams", "credits": 3 },
+              { "code": "OHM 3004", "title": "Developing Management Skills", "credits": 3 },
+              { "code": "MKT 3004", "title": "Entrepreneurial Marketing", "credits": 3 },
+              { "code": "MKT 3005", "title": "International Marketing", "credits": 3 },
+              { "code": "FAC 1002", "title": "Financial Markets", "credits": 2 },
+              { "code": "FAC 1004", "title": "Financial Management / Corporate Finance", "credits": 3 },
+              { "code": "MEC 1001", "title": "Economics for Business – I", "credits": 3 },
+              { "code": "MEC 2001", "title": "Economics for Business – II", "credits": 3 },
+              { "code": "MGT 4001", "title": "Fundamentals of Intellectual Property", "credits": 3 }
+            ]
+          },
+          {
+            "name": "Capstone Requirement (take any 1)",
+            "minCredits": 3,
+            "courses": [
+              { "code": "STM 4002", "title": "Business Simulation", "credits": 3 },
+              { "code": "STM 4001", "title": "Strategic Management", "credits": 3 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bio",
+    "name": "Biotechnology",
+    "department": "Life Sciences",
+    "school": "School of Natural Sciences",
+    "tracks": [
+      {
+        "id": "default",
+        "name": "All Majors",
+        "totalCredits": 18,
+        "baskets": [
+          {
+            "name": "Core Courses (BIO1001 compulsory + min 4 of 5)",
+            "minCredits": 15,
+            "courses": [
+              { "code": "BIO 1001", "title": "Introduction to Cell Biology, Molecular Biology, and Genetics", "credits": 3 },
+              { "code": "BIO 202", "title": "Microbiology", "credits": 3 },
+              { "code": "BIO 210", "title": "Cell Biology", "credits": 3 },
+              { "code": "BIO 211", "title": "Genetics", "credits": 3 },
+              { "code": "BIO 206", "title": "Molecular Biology", "credits": 3 },
+              { "code": "BIO 205", "title": "Bio-Analytical Techniques", "credits": 3 }
+            ]
+          },
+          {
+            "name": "Elective Basket (take any 1)",
+            "minCredits": 3,
+            "courses": [
+              { "code": "BIO 207", "title": "Immunology", "credits": 3 },
+              { "code": "BIO 303", "title": "Recombinant DNA Technology", "credits": 3 },
+              { "code": "BIO 305", "title": "Genomics and Proteomics", "credits": 3 },
+              { "code": "BIO 307", "title": "IPR, Bio-regulatory affairs, and Bioethics", "credits": 3 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "chy",
+    "name": "Chemistry",
+    "department": "Chemistry",
+    "school": "School of Natural Sciences",
+    "tracks": [
+      {
+        "id": "default",
+        "name": "All Majors",
+        "totalCredits": 20,
+        "baskets": [
+          {
+            "name": "Core Courses (Category A)",
+            "minCredits": 8,
+            "courses": [
+              { "code": "CHY 1011", "title": "Chemical Principles", "credits": 5 },
+              { "code": "CHY 2014", "title": "Physical Methods in Chemistry", "credits": 3 }
+            ]
+          },
+          {
+            "name": "Elective Basket (Category B — any 2, max one 1000-level)",
+            "minCredits": 8,
+            "courses": [
+              { "code": "CHY 1022", "title": "Basic Organic Chemistry-I", "credits": 4 },
+              { "code": "CHY 1044", "title": "Inorganic Chemistry-I", "credits": 4 },
+              { "code": "CHY 2012", "title": "Basic Organic Chemistry-II", "credits": 4 },
+              { "code": "CHY 2045", "title": "Inorganic Chemistry-II", "credits": 4 }
+            ]
+          },
+          {
+            "name": "Elective Basket (Category C — any 1)",
+            "minCredits": 4,
+            "courses": [
+              { "code": "CHY 3022", "title": "Chemistry of Carbonyl Compounds", "credits": 4 },
+              { "code": "CHY 3042", "title": "Coordination Chemistry", "credits": 4 },
+              { "code": "CHY 4033", "title": "Molecular Spectroscopy", "credits": 4 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fmat",
+    "name": "Foundational Mathematics",
+    "department": "Mathematics",
+    "school": "School of Natural Sciences",
+    "tracks": [
+      {
+        "id": "default",
+        "name": "All Majors",
+        "totalCredits": 20,
+        "baskets": [
+          {
+            "name": "Core Courses (min 12 credits)",
+            "minCredits": 12,
+            "courses": [
+              { "code": "MAT 1001", "title": "Calculus 1", "credits": 4 },
+              { "code": "MAT 1002", "title": "Calculus 2", "credits": 4 },
+              { "code": "MAT 1060", "title": "Linear Algebra", "credits": 4 },
+              { "code": "MAT 1007", "title": "Statistical Thinking and Probability", "credits": 4 }
+            ]
+          },
+          {
+            "name": "Elective Basket (take any 2)",
+            "minCredits": 8,
+            "courses": [
+              { "code": "MAT 2046", "title": "Combinatorics", "credits": 4 },
+              { "code": "MAT 4208", "title": "Graph Theory", "credits": 4 },
+              { "code": "MAT 2001", "title": "Real Analysis I", "credits": 4 },
+              { "code": "MAT 4212", "title": "Introduction to Mathematical Finance", "credits": 4 },
+              { "code": "MAT 3001", "title": "Statistical Inference", "credits": 4 },
+              { "code": "MAT 1005", "title": "Number Theory", "credits": 4 },
+              { "code": "MAT 4204", "title": "Optimization I", "credits": 4 },
+              { "code": "MAT 2005", "title": "Algebra 1", "credits": 4 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mat",
+    "name": "Mathematics",
+    "department": "Mathematics",
+    "school": "School of Natural Sciences",
+    "tracks": [
+      {
+        "id": "default",
+        "name": "All Majors",
+        "totalCredits": 20,
+        "baskets": [
+          {
+            "name": "Core Courses (take any 3)",
+            "minCredits": 12,
+            "courses": [
+              { "code": "MAT 2001", "title": "Real Analysis I", "credits": 4 },
+              { "code": "MAT 2005", "title": "Algebra I", "credits": 4 },
+              { "code": "MAT 3003", "title": "Differential Equations", "credits": 4 },
+              { "code": "MAT 3001", "title": "Statistical Inference", "credits": 4 }
+            ]
+          },
+          {
+            "name": "Elective Basket (take any 2)",
+            "minCredits": 8,
+            "courses": [
+              { "code": "MAT 2046", "title": "Combinatorics", "credits": 4 },
+              { "code": "MAT 4208", "title": "Graph Theory", "credits": 4 },
+              { "code": "MAT 4203", "title": "Introduction to Differentiable Manifolds", "credits": 4 },
+              { "code": "MAT 4212", "title": "Introduction to Mathematical Finance", "credits": 4 },
+              { "code": "MAT 4219", "title": "Metric Spaces", "credits": 4 },
+              { "code": "MAT 4204", "title": "Optimization I", "credits": 4 },
+              { "code": "MAT 4100", "title": "Statistical Simulation and Computation", "credits": 4 },
+              { "code": "MAT 4241", "title": "Introduction to Machine Learning", "credits": 4 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "phy",
+    "name": "Physics",
+    "department": "Physics",
+    "school": "School of Natural Sciences",
+    "tracks": [
+      {
+        "id": "default",
+        "name": "All Majors",
+        "totalCredits": 20,
+        "baskets": [
+          {
+            "name": "Core Courses (14 credits)",
+            "minCredits": 14,
+            "courses": [
+              { "code": "PHY 2001", "title": "Thermal Physics", "credits": 4 },
+              { "code": "PHY 2002", "title": "Introduction to Quantum Mechanics", "credits": 4 },
+              { "code": "PHY 2007", "title": "Abridged course for Minor students", "credits": 3 },
+              { "code": "PHY 2008", "title": "Advanced Experimental Physics - I", "credits": 3 }
+            ]
+          },
+          {
+            "name": "Elective Basket 1 (or Basket 2 — min 6 credits)",
+            "minCredits": 6,
+            "courses": [
+              { "code": "PHY 3001", "title": "Classical Mechanics", "credits": 4 },
+              { "code": "PHY 3003", "title": "Classical Electrodynamics", "credits": 4 },
+              { "code": "PHY 3005", "title": "Quantum Mechanics-I", "credits": 4 },
+              { "code": "PHY 3007", "title": "Electronics - II", "credits": 4 },
+              { "code": "PHY 4065", "title": "Non-linear dynamics", "credits": 3 },
+              { "code": "PHY 4063", "title": "General theory of Relativity", "credits": 3 },
+              { "code": "PHY 4052", "title": "Classical Theory of Fields", "credits": 3 },
+              { "code": "PHY 5058", "title": "Semiconductor Physics and Devices", "credits": 3 }
+            ]
+          },
+          {
+            "name": "Elective Basket 2 (alternative to Basket 1 — min 6 credits)",
+            "minCredits": 6,
+            "courses": [
+              { "code": "PHY 3002", "title": "Statistical Physics", "credits": 4 },
+              { "code": "PHY 3004", "title": "Condensed Matter Physics", "credits": 4 },
+              { "code": "PHY 3006", "title": "Quantum Mechanics – II", "credits": 4 },
+              { "code": "PHY 3008", "title": "Advanced Experimental Physics - II", "credits": 3 },
+              { "code": "PHY 4064", "title": "Computational and Numerical Analysis", "credits": 3 },
+              { "code": "PHY 4068", "title": "Introduction to Cosmology", "credits": 3 },
+              { "code": "PHY 4090", "title": "Astrophysics", "credits": 3 },
+              { "code": "PHY 5072", "title": "Soft Matter Physics", "credits": 3 }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

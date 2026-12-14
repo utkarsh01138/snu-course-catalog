@@ -121,7 +121,7 @@
 
     .controls-row {
       display: grid;
-      grid-template-columns: 2fr 1.2fr 1.2fr;
+      grid-template-columns: 2fr 1.1fr 1.1fr 1fr;
       gap: 8px;
     }
     .controls-row-2 {
@@ -768,9 +768,9 @@
         <p class="subtitle">Fast, searchable university course directory</p>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="toggleMinorsBtn" class="theme-btn glass hidden">🎓 Minors</button>
         <button id="togglePlannerBtn" class="theme-btn glass hidden">📅 Planner (0 cr)</button>
         <button id="toggleCompletedBtn" class="theme-btn glass hidden">✓ My Courses (0)</button>
-        <button id="reloadFileBtn" class="theme-btn glass hidden" title="Load a newer courses.json">↻ Load JSON</button>
         <button id="themeToggle" class="theme-btn glass" aria-label="Toggle theme">🌙 Dark</button>
       </div>
     </header>
@@ -805,6 +805,7 @@
           <input type="text" id="search" placeholder="Search code, title, prereqs, or dept... (Press /)" />
           <div class="ms-wrap" id="schoolFilter"></div>
           <div class="ms-wrap" id="deptFilter"></div>
+          <div class="ms-wrap" id="minorFilter"></div>
         </div>
         <div class="controls-row-2">
           <div class="ms-wrap" id="careerFilter"></div>
@@ -890,6 +891,30 @@
     </div>
   </div>
 
+  <!-- Minors Tracker Side Drawer -->
+  <div id="minorsOverlay" class="drawer-overlay hidden">
+    <div class="drawer glass" id="minorsDrawer">
+      <div class="drawer-header">
+        <h2>🎓 Minor Tracker</h2>
+        <button class="modal-close" id="closeMinorsBtn" aria-label="Close minors" style="position:static;">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <select id="minorSelect"></select>
+        <select id="minorTrackSelect" class="hidden"></select>
+      </div>
+      <div class="credit-meter">
+        <div class="credit-meter-top">
+          <span id="minorProgressText">0 / 18 credits</span>
+          <button id="filterToMinorBtn" class="btn-link" style="font-size:0.76rem;">Filter catalog</button>
+        </div>
+        <div class="credit-bar-bg">
+          <div id="minorBarFill" class="credit-bar-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+      <div id="minorBaskets" class="drawer-list"></div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="toast glass hidden"></div>
 
@@ -957,11 +982,15 @@
     const filterState = {
       school: new Set(),
       dept: new Set(),
+      minor: new Set(),
       career: new Set(['Undergraduate']),
       units: new Set(),
       level: new Set(),
       component: new Set()
     };
+
+    let minorsData = [];
+    let minorCourseMap = new Map(); // minorId -> Set of normalized course codes
 
     let toastTimer = null;
     function showToast(msg) {
@@ -1008,6 +1037,7 @@
       localStorage.setItem(COMPLETED_KEY, JSON.stringify([...completedSet].sort()));
       renderCompletedUI();
       renderPlannerUI();
+      renderMinorsUI();
       applyFilters();
     }
 
@@ -1015,6 +1045,7 @@
       localStorage.setItem(PLAN_KEY, JSON.stringify(planState));
       renderPlannerUI();
       renderCompletedUI();
+      renderMinorsUI();
       refreshCardPlanButtons();
       if (refilter) applyFilters();
     }
@@ -1233,6 +1264,125 @@
       }
 
       return result;
+    }
+
+    function initMinors(data) {
+      minorsData = Array.isArray(data) ? [...data].sort((a, b) => a.name.localeCompare(b.name)) : [];
+      minorCourseMap = new Map();
+      minorsData.forEach(m => {
+        const codes = new Set();
+        m.tracks.forEach(t => t.baskets.forEach(b => b.courses.forEach(c => {
+          const norm = normalizeCode(c.code);
+          codes.add(norm);
+          const equiv = aliasMap.get(norm);
+          if (equiv) equiv.forEach(e => codes.add(e));
+        })));
+        minorCourseMap.set(m.id, codes);
+      });
+
+      const sel = document.getElementById('minorSelect');
+      sel.innerHTML = minorsData.map(m => `<option value="${escapeHtml(m.id)}">Minor in ${escapeHtml(m.name)}</option>`).join('');
+      if (minorsData.length > 0) {
+        document.getElementById('toggleMinorsBtn').classList.remove('hidden');
+        populateDropdowns();
+        renderMinorsUI();
+      }
+    }
+
+    function renderMinorsUI() {
+      if (!minorsData.length) return;
+      const minorId = document.getElementById('minorSelect').value || minorsData[0].id;
+      const minor = minorsData.find(m => m.id === minorId) || minorsData[0];
+      const trackSel = document.getElementById('minorTrackSelect');
+
+      if (minor.tracks.length > 1) {
+        const prevTrack = trackSel.value;
+        trackSel.innerHTML = minor.tracks.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('');
+        if (minor.tracks.some(t => t.id === prevTrack)) trackSel.value = prevTrack;
+        trackSel.classList.remove('hidden');
+      } else {
+        trackSel.innerHTML = `<option value="${escapeHtml(minor.tracks[0].id)}">${escapeHtml(minor.tracks[0].name)}</option>`;
+        trackSel.classList.add('hidden');
+      }
+
+      const track = minor.tracks.find(t => t.id === trackSel.value) || minor.tracks[0];
+      const expandedDone = getExpandedCompletedSet();
+      const activeSem = getActiveSem();
+
+      const getCourseStatus = (code) => {
+        const norm = normalizeCode(code);
+        const equiv = aliasMap.get(norm) || new Set([norm]);
+        for (const cCode of equiv) {
+          if (expandedDone.has(cCode)) return { state: 'done', label: '✓ Done' };
+        }
+        for (const sem of planState.semesters) {
+          if (sem.courses.some(item => equiv.has(item.code))) {
+            return { state: 'planned', label: `📅 ${sem.name}`, sem };
+          }
+        }
+        return { state: 'none', label: '' };
+      };
+
+      let totalEarned = 0;
+      const countedCodes = new Set();
+      const basketsEl = document.getElementById('minorBaskets');
+      basketsEl.innerHTML = '';
+
+      track.baskets.forEach(basket => {
+        let basketEarned = 0;
+        basket.courses.forEach(mc => {
+          const st = getCourseStatus(mc.code);
+          if (st.state !== 'none') {
+            basketEarned += mc.credits;
+            if (!countedCodes.has(mc.code)) {
+              countedCodes.add(mc.code);
+              totalEarned += mc.credits;
+            }
+          }
+        });
+
+        const header = document.createElement('div');
+        header.style.cssText = 'display:flex; justify-content:space-between; align-items:center; margin-top:6px; font-size:0.78rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em;';
+        header.innerHTML = `<span>${escapeHtml(basket.name)}</span><span style="color:${basketEarned >= basket.minCredits ? 'var(--green)' : 'var(--text)'};">${basketEarned} / ${basket.minCredits} cr</span>`;
+        basketsEl.appendChild(header);
+
+        basket.courses.forEach(mc => {
+          const norm = normalizeCode(mc.code);
+          const catalogCourse = courseByCode.get(norm);
+          const st = getCourseStatus(norm);
+          const row = document.createElement('div');
+          row.className = 'drawer-item';
+          row.innerHTML = `
+            <div class="drawer-item-info">
+              <div class="drawer-item-code">
+                ${escapeHtml(norm)} · <span style="font-weight:500; color:var(--muted);">${mc.credits} cr</span>
+                ${st.state === 'done' ? '<span class="done-badge" style="margin-left:4px;">✓ Done</span>' : ''}
+                ${st.state === 'planned' ? `<span class="pill" style="margin-left:4px; font-size:0.68rem; color:var(--accent);">${escapeHtml(st.label)}</span>` : ''}
+              </div>
+              <div class="drawer-item-title">${escapeHtml(mc.title)}</div>
+            </div>
+            <div class="drawer-item-right">
+              ${catalogCourse && st.state !== 'done' ? `<button type="button" class="shortlist-card-btn ${st.state === 'planned' ? 'added' : ''}" style="margin-left:0;">${st.state === 'planned' ? '✓' : `+ ${escapeHtml(activeSem.name)}`}</button>` : ''}
+            </div>
+          `;
+          const addBtn = row.querySelector('button');
+          if (addBtn && catalogCourse) {
+            addBtn.addEventListener('click', e => {
+              e.stopPropagation();
+              const targetSem = st.sem || activeSem;
+              toggleCourseInSem(catalogCourse, targetSem.id);
+            });
+          }
+          if (catalogCourse) {
+            row.addEventListener('click', () => openModal(catalogCourse));
+          }
+          basketsEl.appendChild(row);
+        });
+      });
+
+      document.getElementById('minorProgressText').textContent = `${totalEarned} / ${track.totalCredits} credits (Done + Planned)`;
+      const pct = Math.min(100, (totalEarned / track.totalCredits) * 100);
+      document.getElementById('minorBarFill').style.width = `${pct}%`;
     }
 
     function formatCredits(n) {
@@ -1677,6 +1827,8 @@
         Object.keys(schoolCounts).sort().map(s => ({ val: s, text: `${s} (${schoolCounts[s]})` })));
       renderMultiSelect('deptFilter', 'dept', 'All Departments',
         Object.keys(deptCounts).sort().map(l => ({ val: l, text: `${l} (${deptCounts[l]})` })));
+      renderMultiSelect('minorFilter', 'minor', 'All Minors',
+        minorsData.map(m => ({ val: m.id, short: m.name, text: `Minor: ${m.name}` })));
       renderMultiSelect('careerFilter', 'career', 'All Careers',
         [...careers].sort().map(v => ({ val: v, text: v })));
       renderMultiSelect('unitsFilter', 'units', 'All Credits',
@@ -1737,7 +1889,6 @@
 
       document.getElementById('dropzone').classList.add('hidden');
       document.getElementById('app').classList.remove('hidden');
-      document.getElementById('reloadFileBtn').classList.remove('hidden');
       document.getElementById('toggleCompletedBtn').classList.remove('hidden');
       document.getElementById('togglePlannerBtn').classList.remove('hidden');
 
@@ -1766,6 +1917,17 @@
       filteredCourses = activeCourses.filter(c => {
         if (filterState.school.size && !filterState.school.has(c.school)) return false;
         if (filterState.dept.size && !filterState.dept.has(`${c.subject} — ${c.department}`)) return false;
+        if (filterState.minor.size) {
+          let inMinor = false;
+          for (const mId of filterState.minor) {
+            const set = minorCourseMap.get(mId);
+            if (set && (set.has(c.code) || (c.aliases || []).some(a => set.has(a)))) {
+              inMinor = true;
+              break;
+            }
+          }
+          if (!inMinor) return false;
+        }
         if (filterState.career.size && !filterState.career.has(c.career)) return false;
         if (filterState.units.size && !filterState.units.has(c.units)) return false;
         if (filterState.level.size && !filterState.level.has(c.level)) return false;
@@ -1936,11 +2098,32 @@
       savePlan({ refilter: Boolean(removed?.completed) });
     });
 
+    // Minors Tracker Drawer
+    const closeMinors = () => document.getElementById('minorsOverlay').classList.add('hidden');
+    document.getElementById('toggleMinorsBtn').addEventListener('click', () => {
+      document.getElementById('minorsOverlay').classList.toggle('hidden');
+    });
+    document.getElementById('closeMinorsBtn').addEventListener('click', closeMinors);
+    document.getElementById('minorsOverlay').addEventListener('click', e => {
+      if (e.target.id === 'minorsOverlay') closeMinors();
+    });
+    document.getElementById('minorSelect').addEventListener('change', renderMinorsUI);
+    document.getElementById('minorTrackSelect').addEventListener('change', renderMinorsUI);
+    document.getElementById('filterToMinorBtn').addEventListener('click', () => {
+      const mId = document.getElementById('minorSelect').value;
+      if (!mId) return;
+      filterState.minor = new Set([mId]);
+      populateDropdowns();
+      applyFilters();
+      closeMinors();
+    });
+
     // Keyboard Shortcuts
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
         closeModal();
         closePlanner();
+        closeMinors();
         document.querySelectorAll('.ms-menu').forEach(m => m.classList.add('hidden'));
         return;
       }
@@ -2041,9 +2224,6 @@
       e.target.value = '';
     });
 
-    document.getElementById('reloadFileBtn').addEventListener('click', () => {
-      document.getElementById('fileInput').click();
-    });
     document.getElementById('fileInput').addEventListener('change', e => {
       const file = e.target.files[0];
       if (!file) return;
@@ -2058,11 +2238,19 @@
 
     fetch('./courses.json')
       .then(r => { if (!r.ok) throw new Error(); return r.json(); })
-      .then(initApp)
+      .then(data => {
+        initApp(data);
+        return fetch('./minors.json').then(r => r.ok ? r.json() : []).catch(() => []);
+      })
+      .then(initMinors)
       .catch(() => {
         const cached = localStorage.getItem('snu_courses_cache');
-        if (cached) initApp(JSON.parse(cached));
-        else document.getElementById('dropzone').classList.remove('hidden');
+        if (cached) {
+          initApp(JSON.parse(cached));
+          fetch('./minors.json').then(r => r.ok ? r.json() : []).then(initMinors).catch(() => {});
+        } else {
+          document.getElementById('dropzone').classList.remove('hidden');
+        }
       });
   </script>
 </body>
