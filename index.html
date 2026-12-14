@@ -7,6 +7,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
+      color-scheme: light;
       --text: #0f172a;
       --muted: #475569;
       --glass-bg: rgba(255, 255, 255, 0.58);
@@ -32,6 +33,7 @@
     }
 
     [data-theme="dark"] {
+      color-scheme: dark;
       --text: #f4f4f5;
       --muted: #a1a1aa;
       --glass-bg: rgba(24, 24, 27, 0.62);
@@ -56,7 +58,20 @@
         #050506;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(128, 128, 128, 0.35) transparent;
+    }
+    *::-webkit-scrollbar { width: 6px; height: 6px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb {
+      background: rgba(128, 128, 128, 0.35);
+      border-radius: 999px;
+    }
+    *::-webkit-scrollbar-thumb:hover { background: rgba(128, 128, 128, 0.55); }
 
     body {
       font-family: "Alsina Ultrajada", "AlsinaUltrajada", "JetBrains Mono", ui-monospace, monospace;
@@ -826,14 +841,14 @@
           </div>
           <div class="ms-wrap" id="deptFilter"></div>
           <select id="batchFilter" title="Your batch (contextualizes Major vs UWE)">
-            <option value="">Batch: All</option>
+            <option value="">All Batches</option>
           </select>
           <button type="button" id="toggleMoreFiltersBtn" class="theme-btn glass" style="padding:8px 12px; font-size:0.82rem;">Filters ▾</button>
-          <select id="sortFilter">
-            <option value="code-asc">Sort: Code (A–Z)</option>
-            <option value="units-asc">Sort: Credits (Low → High)</option>
-            <option value="units-desc">Sort: Credits (High → Low)</option>
-            <option value="title-asc">Sort: Title (A–Z)</option>
+          <select id="sortFilter" title="Sort courses">
+            <option value="code-asc">Code (A–Z)</option>
+            <option value="units-asc">Credits (Low → High)</option>
+            <option value="units-desc">Credits (High → Low)</option>
+            <option value="title-asc">Title (A–Z)</option>
           </select>
         </div>
 
@@ -881,9 +896,16 @@
       </div>
 
       <div class="credit-meter">
-        <div class="target-inputs" style="margin-top:0; justify-content:space-between;">
-          <label>Max Credits / Sem: <input type="number" id="maxSemCreditsInput" min="1" max="40" step="0.5" value="24" /></label>
+        <div class="credit-meter-top">
+          <span id="totalCreditsText">Total: 0 / 160 credits</span>
           <span id="completedCreditsText" style="font-size:0.75rem; color:var(--green);">0 done</span>
+        </div>
+        <div class="credit-bar-bg">
+          <div id="totalCreditBarFill" class="credit-bar-fill" style="width: 0%;"></div>
+        </div>
+        <div class="target-inputs">
+          <label>Max/Sem: <input type="number" id="maxSemCreditsInput" min="1" max="40" step="0.5" value="24" /></label>
+          <label>Degree Target: <input type="number" id="targetTotalCreditsInput" min="20" max="300" step="1" value="160" /></label>
         </div>
         <div id="tagBreakdown" class="tag-breakdown"></div>
       </div>
@@ -1032,6 +1054,7 @@
       return {
         planVersion: 1,
         maxSemCredits: 24,
+        targetTotalCredits: 160,
         activeSemId: 'sem-1',
         semesters: [
           { id: 'sem-1', name: 'Sem 1', completed: false, courses: sem1Courses },
@@ -1114,6 +1137,7 @@
         return base;
       }
       const maxSem = parseFloat(raw.maxSemCredits);
+      const targetTotal = parseFloat(raw.targetTotalCredits);
       const semesters = raw.semesters.slice(0, 16).map((s, idx) => {
         const name = (typeof s?.name === 'string' && s.name.trim()) ? s.name.trim().slice(0, 24) : `Sem ${idx + 1}`;
         const id = (typeof s?.id === 'string' && s.id.trim()) ? s.id.trim().slice(0, 32) : `sem-${idx + 1}`;
@@ -1135,6 +1159,7 @@
       return {
         planVersion: 1,
         maxSemCredits: (Number.isFinite(maxSem) && maxSem >= 1 && maxSem <= 40) ? maxSem : 24,
+        targetTotalCredits: (Number.isFinite(targetTotal) && targetTotal >= 20 && targetTotal <= 300) ? targetTotal : 160,
         activeSemId,
         semesters
       };
@@ -1515,7 +1540,7 @@
       const batchSel = document.getElementById('batchFilter');
       if (cohorts.length) {
         cohortSel.innerHTML = cohorts.map(ch => `<option value="${escapeHtml(ch)}">${escapeHtml(ch)} (${cohortCoursesMap.get(ch).size} core)</option>`).join('');
-        batchSel.innerHTML = '<option value="">Batch: All</option>' + cohorts.map(ch => `<option value="${escapeHtml(ch)}">Batch: ${escapeHtml(ch)}</option>`).join('');
+        batchSel.innerHTML = '<option value="">All Batches</option>' + cohorts.map(ch => `<option value="${escapeHtml(ch)}">${escapeHtml(ch)}</option>`).join('');
         if (selectedBatch && cohorts.includes(selectedBatch)) {
           batchSel.value = selectedBatch;
           cohortSel.value = selectedBatch;
@@ -1693,9 +1718,12 @@
     let plannerViewMode = 'sem'; // 'sem' | 'wishlist'
     function renderPlannerUI() {
       const maxSem = parseFloat(planState.maxSemCredits) || 24;
+      const targetTotal = parseFloat(planState.targetTotalCredits) || 160;
       document.getElementById('maxSemCreditsInput').value = maxSem;
+      document.getElementById('targetTotalCreditsInput').value = targetTotal;
 
-      // Done credits & tag breakdown
+      // Cumulative, done credits & tag breakdown
+      let totalPlannedCredits = 0;
       let doneCredits = 0;
       const tagTotals = {};
       const seenForTotal = new Set();
@@ -1704,6 +1732,7 @@
         sem.courses.forEach(item => {
           const course = courseByCode.get(item.code);
           const cr = course?.units ? (parseFloat(course.units) || 0) : 0;
+          totalPlannedCredits += cr;
           if (sem.completed || completedSet.has(item.code)) doneCredits += cr;
           if (item.tag) tagTotals[item.tag] = (tagTotals[item.tag] || 0) + cr;
           seenForTotal.add(item.code);
@@ -1713,10 +1742,13 @@
         if (seenForTotal.has(code)) return;
         const course = courseByCode.get(code);
         const cr = course?.units ? (parseFloat(course.units) || 0) : 0;
+        totalPlannedCredits += cr;
         doneCredits += cr;
       });
 
-      document.getElementById('completedCreditsText').textContent = `${formatCredits(doneCredits)} cr completed`;
+      document.getElementById('totalCreditsText').textContent = `Total: ${formatCredits(totalPlannedCredits)} / ${formatCredits(targetTotal)} credits`;
+      document.getElementById('completedCreditsText').textContent = `${formatCredits(doneCredits)} done`;
+      document.getElementById('totalCreditBarFill').style.width = `${Math.min(100, (totalPlannedCredits / targetTotal) * 100)}%`;
 
       const breakdownEl = document.getElementById('tagBreakdown');
       breakdownEl.innerHTML = Object.entries(tagTotals)
@@ -2200,7 +2232,7 @@
       renderMultiSelect('deptFilter', 'dept', 'All Departments',
         Object.keys(deptCounts).sort().map(l => ({ val: l, text: `${l} (${deptCounts[l]})` })));
       renderMultiSelect('minorFilter', 'minor', 'All Minors',
-        minorsData.map(m => ({ val: m.id, short: m.name, text: `Minor: ${m.name}` })));
+        minorsData.map(m => ({ val: m.id, short: m.name, text: m.name })));
       renderMultiSelect('careerFilter', 'career', 'All Careers',
         [...careers].sort().map(v => ({ val: v, text: v })));
       renderMultiSelect('unitsFilter', 'units', 'All Credits',
@@ -2510,6 +2542,13 @@
       const val = parseFloat(e.target.value);
       if (val > 0) {
         planState.maxSemCredits = val;
+        savePlan({ refilter: false });
+      }
+    });
+    document.getElementById('targetTotalCreditsInput').addEventListener('change', e => {
+      const val = parseFloat(e.target.value);
+      if (val > 0) {
+        planState.targetTotalCredits = val;
         savePlan({ refilter: false });
       }
     });
