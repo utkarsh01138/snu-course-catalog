@@ -126,7 +126,7 @@
     }
     .controls-row-2 {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       gap: 8px;
     }
     @media (max-width: 900px) {
@@ -849,6 +849,7 @@
           <div class="ms-wrap" id="unitsFilter"></div>
           <div class="ms-wrap" id="levelFilter"></div>
           <div class="ms-wrap" id="componentFilter"></div>
+          <div class="ms-wrap" id="typeFilter"></div>
           <select id="sortFilter">
             <option value="code-asc">Sort: Code (A–Z)</option>
             <option value="units-asc">Sort: Credits (Low → High)</option>
@@ -914,6 +915,10 @@
         </div>
         <div class="credit-bar-bg">
           <div id="semCreditBarFill" class="credit-bar-fill" style="width: 0%;"></div>
+        </div>
+        <div id="cohortFillRow" class="hidden" style="display:flex; gap:6px; align-items:center; margin-top:10px;">
+          <select id="cohortSelect" style="padding:5px 8px; font-size:0.76rem; border-radius:8px;"></select>
+          <button type="button" id="cohortFillBtn" class="theme-btn glass" style="padding:5px 10px; font-size:0.75rem;">⚡ Auto-fill Batch</button>
         </div>
       </div>
 
@@ -1023,11 +1028,14 @@
       career: new Set(['Undergraduate']),
       units: new Set(),
       level: new Set(),
-      component: new Set()
+      component: new Set(),
+      type: new Set()
     };
 
     let minorsData = [];
     let minorCourseMap = new Map(); // minorId -> Set of normalized course codes
+    let timetableMap = new Map(); // code -> { faculty, courseTypes, openAsUWE, components, cohorts }
+    let cohortCoursesMap = new Map(); // cohortToken -> Set of normalized codes
 
     let toastTimer = null;
     function showToast(msg) {
@@ -1405,6 +1413,83 @@
       }
 
       return result;
+    }
+
+    let rawTimetable = null;
+    function initTimetable(data) {
+      rawTimetable = data;
+      const rows = Array.isArray(data?.courses) ? data.courses : [];
+      timetableMap = new Map();
+      cohortCoursesMap = new Map();
+
+      for (const r of rows) {
+        const baseRaw = String(r.courseCode || '').split('-')[0];
+        const code = normalizeCode(baseRaw);
+        if (!code) continue;
+
+        if (!timetableMap.has(code)) {
+          timetableMap.set(code, {
+            faculty: new Set(),
+            courseTypes: new Set(),
+            openAsUWE: false,
+            components: new Set(),
+            cohorts: new Set()
+          });
+        }
+        const entry = timetableMap.get(code);
+        if (r.faculty && r.faculty.trim()) entry.faculty.add(r.faculty.trim());
+        if (r.courseType && r.courseType.trim()) entry.courseTypes.add(r.courseType.trim());
+        if (r.openAsUWE) entry.openAsUWE = true;
+        if (r.component && r.component.trim()) entry.components.add(r.component.trim());
+
+        const majorTokens = String(r.major || '').split(',').map(t => t.trim()).filter(Boolean);
+        for (const tok of majorTokens) {
+          if (/^[A-Z]{2,5}[1-4]YR$/.test(tok)) {
+            entry.cohorts.add(tok);
+            if (r.courseType === 'Major' || r.courseType === 'Major/Major Elective' || !r.courseType) {
+              if (!cohortCoursesMap.has(tok)) cohortCoursesMap.set(tok, new Set());
+              cohortCoursesMap.get(tok).add(code);
+            }
+          }
+        }
+      }
+
+      // Enrich activeCourses
+      for (const c of activeCourses) {
+        const codesToCheck = [c.code, ...(c.aliases || [])];
+        const matched = codesToCheck.map(cd => timetableMap.get(cd)).filter(Boolean);
+        if (!matched.length) continue;
+
+        c.offeredThisTerm = true;
+        const facSet = new Set();
+        const typeSet = new Set();
+        const compSet = new Set(Array.isArray(c.components) ? c.components : []);
+        let openAsUWE = false;
+
+        for (const m of matched) {
+          m.faculty.forEach(f => facSet.add(f));
+          m.courseTypes.forEach(t => typeSet.add(t));
+          m.components.forEach(cp => compSet.add(cp));
+          if (m.openAsUWE) openAsUWE = true;
+        }
+        c.faculty = [...facSet].sort();
+        c.courseTypes = [...typeSet];
+        c.openAsUWE = openAsUWE;
+        c.components = [...compSet];
+        if (c.faculty.length) {
+          c.searchBlob += ' ' + c.faculty.join(' ').toLowerCase();
+        }
+      }
+
+      const cohorts = [...cohortCoursesMap.keys()].sort();
+      const cohortSel = document.getElementById('cohortSelect');
+      if (cohorts.length) {
+        cohortSel.innerHTML = cohorts.map(ch => `<option value="${escapeHtml(ch)}">${escapeHtml(ch)} (${cohortCoursesMap.get(ch).size} core)</option>`).join('');
+        document.getElementById('cohortFillRow').classList.remove('hidden');
+      }
+
+      populateDropdowns();
+      applyFilters();
     }
 
     function initMinors(data) {
@@ -1865,6 +1950,8 @@
             <div class="meta-box"><div class="meta-label">Credits</div><div class="meta-val">${escapeHtml(c.units || '—')}</div></div>
             <div class="meta-box"><div class="meta-label">Career</div><div class="meta-val">${escapeHtml(c.career || '—')}</div></div>
             <div class="meta-box"><div class="meta-label">Components</div><div class="meta-val">${escapeHtml(comps)}</div></div>
+            ${c.faculty?.length ? `<div class="meta-box"><div class="meta-label">Faculty</div><div class="meta-val">${escapeHtml(c.faculty.join(', '))}</div></div>` : ''}
+            ${c.offeredThisTerm ? `<div class="meta-box"><div class="meta-label">Offering</div><div class="meta-val">${escapeHtml([...(c.courseTypes || []), ...(c.openAsUWE && !(c.courseTypes || []).includes('UWE') ? ['Open as UWE'] : [])].join(', ') || 'Offered')}</div></div>` : ''}
           </div>
           ${c.prerequisites ? `
             <div class="modal-section">
@@ -2087,6 +2174,13 @@
         { val: 'no-lab', short: 'No Labs', text: 'No Labs / Practical' },
         { val: 'lab-only', short: 'Lab Only', text: 'Lab / Practical Only' }
       ]);
+      renderMultiSelect('typeFilter', 'type', 'All Offerings', [
+        { val: 'offered', short: 'Offered', text: 'Offered This Term' },
+        { val: 'CCC', short: 'CCC', text: 'CCC' },
+        { val: 'UWE', short: 'UWE', text: 'Open as UWE' },
+        { val: 'Major', short: 'Major', text: 'Major Core' },
+        { val: 'Major Elective', short: 'Major Elec', text: 'Major Elective' }
+      ]);
     }
 
     function hasExistingUserData() {
@@ -2159,7 +2253,7 @@
 
     function hasLabComponent(c) {
       if (Array.isArray(c.components) && c.components.length > 0) {
-        return c.components.some(comp => /\b(lab|laboratory|practical)\b/i.test(comp));
+        return c.components.some(comp => /\b(lab|laboratory|practical|prac)\b/i.test(comp));
       }
       return /\b(lab|laboratory|practical)\b/i.test(`${c.title} ${c.description}`);
     }
@@ -2195,6 +2289,17 @@
           const hasLab = hasLabComponent(c);
           if (wantNoLab && hasLab) return false;
           if (!wantNoLab && !hasLab) return false;
+        }
+        if (filterState.type.size) {
+          let matchType = false;
+          for (const t of filterState.type) {
+            if (t === 'offered' && c.offeredThisTerm) matchType = true;
+            else if (t === 'UWE' && (c.openAsUWE || (c.courseTypes || []).includes('UWE'))) matchType = true;
+            else if (t === 'Major' && (c.courseTypes || []).some(ct => ct === 'Major' || ct === 'Major/Major Elective')) matchType = true;
+            else if (t === 'Major Elective' && (c.courseTypes || []).some(ct => ct === 'Major Elective' || ct === 'Major/Major Elective')) matchType = true;
+            else if ((c.courseTypes || []).includes(t)) matchType = true;
+          }
+          if (!matchType) return false;
         }
         if (noPrereq && c.prerequisites) return false;
         if (hideDone && isCourseDone(c)) return false;
@@ -2250,6 +2355,8 @@
           <div class="card-meta">
             ${c.units ? `<span class="pill">${escapeHtml(c.units)} units</span>` : ''}
             ${c.career ? `<span class="pill">${escapeHtml(c.career)}</span>` : ''}
+            ${(c.courseTypes || []).includes('CCC') ? `<span class="pill" style="color:var(--accent);">CCC</span>` : ''}
+            ${(c.openAsUWE || (c.courseTypes || []).includes('UWE')) ? `<span class="pill" style="color:var(--green);">UWE</span>` : ''}
             ${c.aliases.length ? `<span class="pill">also: ${escapeHtml(c.aliases.join(', '))}</span>` : ''}
             <button type="button" class="wish-card-btn ${wished ? 'added' : ''}" data-code="${escapeHtml(c.code)}" title="${wished ? 'Remove from Wishlist' : 'Save to Wishlist'}" style="margin-left:auto;">${wished ? '★' : '☆'}</button>
             <button type="button" class="shortlist-card-btn ${inAny ? 'added' : ''}" data-code="${escapeHtml(c.code)}" style="margin-left:0;">
@@ -2307,8 +2414,11 @@
     bindToggle('hideDoneToggle', 'lblHideDone', applyFilters);
     bindToggle('groupDupesToggle', 'lblGroupDupes', () => {
       activeCourses = buildCourseList(document.getElementById('groupDupesToggle').checked);
-      populateDropdowns();
-      applyFilters();
+      if (rawTimetable) initTimetable(rawTimetable);
+      else {
+        populateDropdowns();
+        applyFilters();
+      }
     });
 
     document.getElementById('loadMore').addEventListener('click', renderMore);
@@ -2379,6 +2489,25 @@
       const removed = planState.semesters.splice(idx, 1)[0];
       planState.activeSemId = planState.semesters[Math.max(0, idx - 1)].id;
       savePlan({ refilter: Boolean(removed?.completed) });
+    });
+
+    document.getElementById('cohortFillBtn').addEventListener('click', () => {
+      const cohort = document.getElementById('cohortSelect').value;
+      const codes = cohortCoursesMap.get(cohort);
+      if (!codes || !codes.size) return;
+      const activeSem = getActiveSem();
+      if (!activeSem) return;
+      let added = 0;
+      for (const code of codes) {
+        const course = courseByCode.get(code);
+        const norm = course ? course.code : code;
+        if (activeSem.courses.some(item => item.code === norm || (course?.aliases || []).includes(item.code))) continue;
+        if (activeSem.courses.length >= 30) break;
+        activeSem.courses.push({ code: norm, tag: 'Core' });
+        added++;
+      }
+      savePlan({ refilter: activeSem.completed });
+      showToast(added ? `✓ Added ${added} ${cohort} core course(s) to ${activeSem.name}` : `All ${cohort} courses already in ${activeSem.name}`);
     });
 
     // Minors Tracker Drawer
@@ -2549,14 +2678,15 @@
       .then(r => { if (!r.ok) throw new Error(); return r.json(); })
       .then(data => {
         initApp(data);
-        return fetch('./minors.json').then(r => r.ok ? r.json() : []).catch(() => []);
+        fetch('./minors.json').then(r => r.ok ? r.json() : []).then(initMinors).catch(() => {});
+        fetch('./timetable.json').then(r => r.ok ? r.json() : null).then(d => { if (d) initTimetable(d); }).catch(() => {});
       })
-      .then(initMinors)
       .catch(() => {
         const cached = localStorage.getItem('snu_courses_cache');
         if (cached) {
           initApp(JSON.parse(cached));
           fetch('./minors.json').then(r => r.ok ? r.json() : []).then(initMinors).catch(() => {});
+          fetch('./timetable.json').then(r => r.ok ? r.json() : null).then(d => { if (d) initTimetable(d); }).catch(() => {});
         } else {
           document.getElementById('dropzone').classList.remove('hidden');
         }
