@@ -666,6 +666,22 @@
     .drawer-remove:hover { color: var(--red); background: var(--red-soft); }
 
     /* Multi-select Checkbox Dropdowns */
+    .search-wrap { position: relative; }
+    .search-wrap input { padding-right: 32px; }
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 4px 6px;
+      line-height: 1;
+    }
+    .search-clear:hover { color: var(--text); }
     .ms-wrap { position: relative; }
     .ms-btn {
       width: 100%;
@@ -695,6 +711,7 @@
       left: 0;
       min-width: 230px;
       width: 100%;
+      max-width: calc(100vw - 32px);
       max-height: 280px;
       display: flex;
       flex-direction: column;
@@ -802,7 +819,10 @@
       <!-- Filter Controls -->
       <div class="controls-wrap glass">
         <div class="controls-row">
-          <input type="text" id="search" placeholder="Search code, title, prereqs, or dept... (Press /)" />
+          <div class="search-wrap">
+            <input type="text" id="search" placeholder="Search code, title, prereqs, or dept... (Press /)" />
+            <button type="button" id="clearSearchBtn" class="search-clear hidden" aria-label="Clear search">✕</button>
+          </div>
           <div class="ms-wrap" id="schoolFilter"></div>
           <div class="ms-wrap" id="deptFilter"></div>
           <div class="ms-wrap" id="minorFilter"></div>
@@ -852,16 +872,9 @@
       </div>
 
       <div class="credit-meter">
-        <div class="credit-meter-top">
-          <span id="totalCreditsText">Total: 0 / 160 credits</span>
+        <div class="target-inputs" style="margin-top:0; justify-content:space-between;">
+          <label>Max Credits / Sem: <input type="number" id="maxSemCreditsInput" min="1" max="40" step="0.5" value="24" /></label>
           <span id="completedCreditsText" style="font-size:0.75rem; color:var(--green);">0 done</span>
-        </div>
-        <div class="credit-bar-bg">
-          <div id="totalCreditBarFill" class="credit-bar-fill" style="width: 0%;"></div>
-        </div>
-        <div class="target-inputs">
-          <label>Max/Sem: <input type="number" id="maxSemCreditsInput" min="1" max="40" step="0.5" value="24" /></label>
-          <label>Degree Target: <input type="number" id="targetTotalCreditsInput" min="20" max="300" step="1" value="160" /></label>
         </div>
         <div id="tagBreakdown" class="tag-breakdown"></div>
       </div>
@@ -870,7 +883,7 @@
 
       <div class="credit-meter" id="activeSemBox">
         <div class="sem-controls">
-          <strong id="activeSemTitle" style="font-size:0.92rem;">Sem 1</strong>
+          <strong id="activeSemTitle" title="Click to rename semester" style="font-size:0.92rem; cursor:pointer; border-bottom:1px dashed var(--glass-border);">Sem 1</strong>
           <div style="display:flex; gap:6px; align-items:center;">
             <label class="toggle-chip" id="lblSemCompleted" style="padding:3px 9px; font-size:0.74rem;">
               <input type="checkbox" id="semCompletedToggle" />✓ Completed
@@ -1425,12 +1438,9 @@
 
     function renderPlannerUI() {
       const maxSem = parseFloat(planState.maxSemCredits) || 24;
-      const targetTotal = parseFloat(planState.targetTotalCredits) || 160;
       document.getElementById('maxSemCreditsInput').value = maxSem;
-      document.getElementById('targetTotalCreditsInput').value = targetTotal;
 
-      // Cumulative & tag breakdown
-      let totalPlannedCredits = 0;
+      // Done credits & tag breakdown
       let doneCredits = 0;
       const tagTotals = {};
       const seenForTotal = new Set();
@@ -1439,27 +1449,19 @@
         sem.courses.forEach(item => {
           const course = courseByCode.get(item.code);
           const cr = course?.units ? (parseFloat(course.units) || 0) : 0;
-          totalPlannedCredits += cr;
           if (sem.completed || completedSet.has(item.code)) doneCredits += cr;
           if (item.tag) tagTotals[item.tag] = (tagTotals[item.tag] || 0) + cr;
           seenForTotal.add(item.code);
         });
       });
-      // Include standalone completedSet courses not already in a semester
       completedSet.forEach(code => {
         if (seenForTotal.has(code)) return;
         const course = courseByCode.get(code);
         const cr = course?.units ? (parseFloat(course.units) || 0) : 0;
-        totalPlannedCredits += cr;
         doneCredits += cr;
       });
 
-      document.getElementById('togglePlannerBtn').textContent = `📅 Planner (${formatCredits(totalPlannedCredits)} cr)`;
-      document.getElementById('totalCreditsText').textContent = `Total: ${formatCredits(totalPlannedCredits)} / ${formatCredits(targetTotal)} credits`;
-      document.getElementById('completedCreditsText').textContent = `${formatCredits(doneCredits)} done`;
-
-      const totalBar = document.getElementById('totalCreditBarFill');
-      totalBar.style.width = `${Math.min(100, (totalPlannedCredits / targetTotal) * 100)}%`;
+      document.getElementById('completedCreditsText').textContent = `${formatCredits(doneCredits)} cr completed`;
 
       const breakdownEl = document.getElementById('tagBreakdown');
       breakdownEl.innerHTML = Object.entries(tagTotals)
@@ -1514,6 +1516,7 @@
         const c = courseByCode.get(item.code);
         return sum + (c?.units ? parseFloat(c.units) || 0 : 0);
       }, 0);
+      document.getElementById('togglePlannerBtn').textContent = `📅 ${activeSem.name} (${formatCredits(activeCr)} / ${formatCredits(maxSem)} cr)`;
       document.getElementById('semCreditsText').textContent = `${formatCredits(activeCr)} / ${formatCredits(maxSem)} credits`;
       const semBar = document.getElementById('semCreditBarFill');
       semBar.style.width = `${Math.min(100, (activeCr / maxSem) * 100)}%`;
@@ -1616,6 +1619,10 @@
       const targetSem = inSem || activeSem;
       const expandedDone = getExpandedCompletedSet();
       const unlocks = unlocksMap.get(c.code) || [];
+      const matchingMinors = minorsData.filter(m => {
+        const set = minorCourseMap.get(m.id);
+        return set && (set.has(c.code) || (c.aliases || []).some(a => set.has(a)));
+      });
 
       document.getElementById('modalContent').innerHTML = `
         <button class="modal-close" id="closeModalBtn" aria-label="Close">✕</button>
@@ -1625,6 +1632,11 @@
         </div>
         <h2>${escapeHtml(c.title)}</h2>
         <div class="modal-dept">${escapeHtml(c.department)}${c.school ? ' · ' + escapeHtml(c.school) : ''}</div>
+        ${matchingMinors.length ? `
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin:-6px 0 14px;">
+            ${matchingMinors.map(m => `<button type="button" class="unlock-pill modal-minor-pill" data-minor="${escapeHtml(m.id)}" style="font-size:0.74rem; padding:3px 9px;">🎓 Minor in ${escapeHtml(m.name)}</button>`).join('')}
+          </div>
+        ` : ''}
 
         <div class="modal-actions">
           <button id="modalMarkDoneBtn" class="theme-btn glass" style="${done ? 'color:var(--green); border-color:var(--green);' : ''}">
@@ -1704,10 +1716,18 @@
         toggleCourseInSem(c, semId);
         openModal(c);
       });
-      document.querySelectorAll('#modalContent .prereq-pill, #modalContent .unlock-pill').forEach(btn => {
+      document.querySelectorAll('#modalContent .prereq-pill, #modalContent .unlock-pill[data-code]').forEach(btn => {
         btn.addEventListener('click', () => {
           const target = courseByCode.get(btn.dataset.code);
           if (target) openModal(target);
+        });
+      });
+      document.querySelectorAll('#modalContent .modal-minor-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          closeModal();
+          document.getElementById('minorSelect').value = btn.dataset.minor;
+          renderMinorsUI();
+          document.getElementById('minorsOverlay').classList.remove('hidden');
         });
       });
     }
@@ -1779,6 +1799,7 @@
             if (e.target.checked) selected.add(item.val);
             else selected.delete(item.val);
             updateHeader();
+            if (key === 'school') populateDropdowns();
             applyFilters();
           });
           optsEl.appendChild(lbl);
@@ -1795,6 +1816,7 @@
         selected.clear();
         renderOpts(searchEl ? searchEl.value : '');
         updateHeader();
+        if (key === 'school') populateDropdowns();
         applyFilters();
       });
 
@@ -1803,7 +1825,13 @@
         const isHidden = menu.classList.contains('hidden');
         document.querySelectorAll('.ms-menu').forEach(m => m.classList.add('hidden'));
         if (isHidden) {
+          menu.style.left = '0';
+          menu.style.right = 'auto';
           menu.classList.remove('hidden');
+          if (menu.getBoundingClientRect().right > window.innerWidth - 12) {
+            menu.style.left = 'auto';
+            menu.style.right = '0';
+          }
           if (searchEl) searchEl.focus();
         }
       });
@@ -1818,8 +1846,10 @@
       const schoolCounts = {}, deptCounts = {}, careers = new Set(), units = new Set();
       activeCourses.forEach(c => {
         if (c.school) schoolCounts[c.school] = (schoolCounts[c.school] || 0) + 1;
-        const label = `${c.subject} — ${c.department}`;
-        deptCounts[label] = (deptCounts[label] || 0) + 1;
+        if (!filterState.school.size || filterState.school.has(c.school)) {
+          const label = `${c.subject} — ${c.department}`;
+          deptCounts[label] = (deptCounts[label] || 0) + 1;
+        }
         if (c.career) careers.add(c.career);
         if (c.units) units.add(c.units);
       });
@@ -2016,7 +2046,18 @@
     }
 
     // --- Event Listeners ---
-    document.getElementById('search').addEventListener('input', applyFilters);
+    const searchInputEl = document.getElementById('search');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    searchInputEl.addEventListener('input', () => {
+      clearSearchBtn.classList.toggle('hidden', !searchInputEl.value);
+      applyFilters();
+    });
+    clearSearchBtn.addEventListener('click', () => {
+      searchInputEl.value = '';
+      clearSearchBtn.classList.add('hidden');
+      applyFilters();
+      searchInputEl.focus();
+    });
     document.getElementById('sortFilter').addEventListener('change', applyFilters);
 
     const bindToggle = (inputId, labelId, onChange) => {
@@ -2039,6 +2080,7 @@
     document.getElementById('loadMore').addEventListener('click', renderMore);
     document.getElementById('resetFilters').addEventListener('click', () => {
       document.getElementById('search').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
       Object.values(filterState).forEach(s => s.clear());
       filterState.career.add('Undergraduate');
       populateDropdowns();
@@ -2069,10 +2111,13 @@
         savePlan({ refilter: false });
       }
     });
-    document.getElementById('targetTotalCreditsInput').addEventListener('change', e => {
-      const val = parseFloat(e.target.value);
-      if (val > 0) {
-        planState.targetTotalCredits = val;
+
+    document.getElementById('activeSemTitle').addEventListener('click', () => {
+      const activeSem = getActiveSem();
+      if (!activeSem) return;
+      const next = prompt('Rename semester:', activeSem.name);
+      if (next && next.trim()) {
+        activeSem.name = next.trim().slice(0, 24);
         savePlan({ refilter: false });
       }
     });
