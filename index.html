@@ -418,7 +418,7 @@
       margin-top: 24px;
     }
     .dropzone input[type="file"] { width: auto; margin-top: 14px; cursor: pointer; }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
 
     .load-more {
       display: block;
@@ -1207,7 +1207,7 @@
       for (const list of groups.values()) {
         if (list.length === 1) {
           const item = { ...list[0], aliases: [] };
-          item.searchBlob = `${item.code} ${item.subject} ${item.department} ${item.title} ${item.prerequisites} ${item.description}`.toLowerCase();
+          item.searchBlob = `${item.code} ${item.code.replace(/\s+/g, '')} ${item.subject} ${item.department} ${item.title} ${item.prerequisites} ${item.description}`.toLowerCase();
           result.push(item);
           continue;
         }
@@ -1229,7 +1229,8 @@
           }
         }
         primary.hasDetails = Boolean(primary.units || primary.career || primary.description || primary.prerequisites);
-        primary.searchBlob = `${primary.code} ${primary.aliases.join(' ')} ${primary.subject} ${primary.department} ${primary.title} ${primary.prerequisites} ${primary.description}`.toLowerCase();
+        const spacelessCodes = [primary.code, ...primary.aliases].map(x => x.replace(/\s+/g, '')).join(' ');
+        primary.searchBlob = `${primary.code} ${primary.aliases.join(' ')} ${spacelessCodes} ${primary.subject} ${primary.department} ${primary.title} ${primary.prerequisites} ${primary.description}`.toLowerCase();
 
         // Register equivalence set for eligibility matching
         const allCodes = new Set([primary.code, ...primary.aliases]);
