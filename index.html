@@ -821,6 +821,7 @@
         <button id="toggleMinorsBtn" class="theme-btn glass hidden">🎓 Minors</button>
         <button id="togglePlannerBtn" class="theme-btn glass hidden">📅 Planner (0 cr)</button>
         <button id="toggleSettingsBtn" class="theme-btn glass hidden" title="Settings & Backup">⚙ Settings</button>
+        <button id="toggleGuideBtn" class="theme-btn glass" title="Quick Guide">? Guide</button>
         <button id="themeToggle" class="theme-btn glass" aria-label="Toggle theme">🌙 Dark</button>
       </div>
     </header>
@@ -999,6 +1000,23 @@
     </div>
   </div>
 
+  <!-- Guided Tour Modal -->
+  <div id="guideOverlay" class="modal-overlay hidden">
+    <div class="modal glass" id="guideModal" style="max-width:520px;">
+      <button class="modal-close" id="closeGuideBtn" aria-label="Close guide">✕</button>
+      <div id="guideStepBadge" class="pill" style="display:inline-block; font-size:0.74rem; margin-bottom:8px;">Step 1 of 5</div>
+      <h2 id="guideTitle" style="margin-top:0;"></h2>
+      <p id="guideBody" style="font-size:0.9rem; line-height:1.65; color:var(--text); margin:12px 0 20px;"></p>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <button id="guidePrevBtn" class="theme-btn glass">← Back</button>
+        <div style="display:flex; gap:8px;">
+          <button id="guideSkipBtn" class="btn-link" style="font-size:0.82rem;">Skip</button>
+          <button id="guideNextBtn" class="theme-btn glass" style="border-color:var(--accent); color:var(--accent);">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="toast glass hidden"></div>
 
@@ -1038,6 +1056,7 @@
     const WISHLIST_KEY = 'snu_wishlist_courses';
     const BATCH_KEY = 'snu_user_batch';
     const COURSE_TAGS = ['', 'Core', 'Major Elective', 'CCC', 'UWE', 'Minor'];
+    const VALID_TAGS = new Set(COURSE_TAGS);
     let selectedBatch = localStorage.getItem(BATCH_KEY) || '';
 
     let completedSet = new Set(JSON.parse(localStorage.getItem(COMPLETED_KEY) || '[]'));
@@ -1130,7 +1149,6 @@
       return String(str || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12).replace(/^([A-Z]{2,5})(\d)/, '$1 $2').trim();
     }
 
-    const VALID_TAGS = new Set(COURSE_TAGS);
     function sanitizePlan(raw) {
       const base = defaultPlan();
       if (!raw || typeof raw !== 'object' || !Array.isArray(raw.semesters) || raw.semesters.length === 0) {
@@ -1478,31 +1496,42 @@
 
       for (const r of rows) {
         const baseRaw = String(r.courseCode || '').split('-')[0];
-        const code = normalizeCode(baseRaw);
-        if (!code) continue;
+        const parts = baseRaw.split(/[\/.,]/).map(normalizeCode).filter(Boolean);
+        if (!parts.length) continue;
 
-        if (!timetableMap.has(code)) {
-          timetableMap.set(code, {
-            faculty: new Set(),
-            courseTypes: new Set(),
-            openAsUWE: false,
-            components: new Set(),
-            cohorts: new Set()
-          });
+        // Prefer a code that exists in the catalog (or 4-digit code) as canonical for cohort auto-fill
+        const canonicalCode = parts.find(p => courseByCode.has(p)) || parts.find(p => /\d{4}/.test(p)) || parts[0];
+
+        for (const code of parts) {
+          if (!timetableMap.has(code)) {
+            timetableMap.set(code, {
+              faculty: new Set(),
+              courseTypes: new Set(),
+              openAsUWE: false,
+              components: new Set(),
+              cohorts: new Set()
+            });
+          }
+          const entry = timetableMap.get(code);
+          if (r.faculty && r.faculty.trim()) entry.faculty.add(r.faculty.trim());
+          if (r.courseType && r.courseType.trim()) entry.courseTypes.add(r.courseType.trim());
+          if (r.openAsUWE) entry.openAsUWE = true;
+          if (r.component && r.component.trim()) entry.components.add(r.component.trim());
+
+          const majorTokens = String(r.major || '').split(',').map(t => t.trim()).filter(Boolean);
+          for (const tok of majorTokens) {
+            if (/^[A-Z]{2,5}[1-4]YR$/.test(tok)) {
+              entry.cohorts.add(tok);
+            }
+          }
         }
-        const entry = timetableMap.get(code);
-        if (r.faculty && r.faculty.trim()) entry.faculty.add(r.faculty.trim());
-        if (r.courseType && r.courseType.trim()) entry.courseTypes.add(r.courseType.trim());
-        if (r.openAsUWE) entry.openAsUWE = true;
-        if (r.component && r.component.trim()) entry.components.add(r.component.trim());
 
         const majorTokens = String(r.major || '').split(',').map(t => t.trim()).filter(Boolean);
         for (const tok of majorTokens) {
           if (/^[A-Z]{2,5}[1-4]YR$/.test(tok)) {
-            entry.cohorts.add(tok);
             if (r.courseType === 'Major' || r.courseType === 'Major/Major Elective' || !r.courseType) {
               if (!cohortCoursesMap.has(tok)) cohortCoursesMap.set(tok, new Set());
-              cohortCoursesMap.get(tok).add(code);
+              cohortCoursesMap.get(tok).add(canonicalCode);
             }
           }
         }
@@ -2317,6 +2346,7 @@
       renderCompletedUI();
       renderPlannerUI();
       applyFilters();
+      if (!localStorage.getItem(TOUR_KEY)) openGuide(0);
     }
 
     function hasLabComponent(c) {
@@ -2627,6 +2657,66 @@
       closeMinors();
     });
 
+    // Guided Tour
+    const TOUR_KEY = 'snu_tour_seen';
+    const TOUR_STEPS = [
+      {
+        title: '1. Search, Batch & Filters',
+        body: 'Search by course code (with or without spaces like <strong>eco113</strong>), title, or professor name—or press <strong>/</strong> anywhere to focus search.<br><br>Select your <strong>Batch</strong> (e.g. <code>CSD1YR</code>) to see which courses count as <strong>Major</strong> vs <strong>UWE</strong> for you, and click <strong>Filters ▾</strong> for School, Minor, Credits, Eligible Only, and more.'
+      },
+      {
+        title: '2. Course Cards, Prereqs & Unlocks',
+        body: 'Click any course code badge (like <code>CSD 1001</code>) to copy it for the ERP. Click a card to view its description, faculty, <strong>Prerequisites</strong> (green = done, red = missing), and <strong>Required For</strong> (every course it unlocks).'
+      },
+      {
+        title: '3. Semester Planner & ★ Wishlist',
+        body: 'Open <strong>📅 Planner</strong> to organize courses semester-by-semester. Mark past semesters as <strong>✓ Completed</strong> to unlock the <strong>Eligible Only</strong> filter, or click <strong>⚡ Auto-fill Batch</strong> to load your core courses.<br><br>Not sure which semester yet? Click <strong>☆</strong> on any card to save it to your <strong>★ Wishlist</strong> tab.'
+      },
+      {
+        title: '4. 🎓 Minors Tracker',
+        body: 'Open <strong>🎓 Minors</strong> to browse all 19 SNU Minors (2026 Curriculum). It automatically tracks your completed and planned courses against each Minor’s core and elective baskets.'
+      },
+      {
+        title: '5. ⚙ Backup & Share',
+        body: 'All data is saved locally in your browser. Open <strong>⚙ Settings</strong> anytime to <strong>⬇ Download Backup</strong> (JSON), <strong>⬆ Restore</strong> on another device, or generate a <strong>🔗 Share URL</strong>.'
+      }
+    ];
+    let tourStep = 0;
+
+    function renderTourStep() {
+      const s = TOUR_STEPS[tourStep];
+      document.getElementById('guideStepBadge').textContent = `Step ${tourStep + 1} of ${TOUR_STEPS.length}`;
+      document.getElementById('guideTitle').textContent = s.title;
+      document.getElementById('guideBody').innerHTML = s.body;
+      document.getElementById('guidePrevBtn').style.visibility = tourStep === 0 ? 'hidden' : 'visible';
+      document.getElementById('guideNextBtn').textContent = tourStep === TOUR_STEPS.length - 1 ? 'Done ✓' : 'Next →';
+    }
+
+    function openGuide(startAt = 0) {
+      tourStep = startAt;
+      renderTourStep();
+      document.getElementById('guideOverlay').classList.remove('hidden');
+    }
+
+    function closeGuide() {
+      document.getElementById('guideOverlay').classList.add('hidden');
+      safeSetStorage(TOUR_KEY, '1');
+    }
+
+    document.getElementById('toggleGuideBtn').addEventListener('click', () => openGuide(0));
+    document.getElementById('closeGuideBtn').addEventListener('click', closeGuide);
+    document.getElementById('guideSkipBtn').addEventListener('click', closeGuide);
+    document.getElementById('guideOverlay').addEventListener('click', e => {
+      if (e.target.id === 'guideOverlay') closeGuide();
+    });
+    document.getElementById('guidePrevBtn').addEventListener('click', () => {
+      if (tourStep > 0) { tourStep--; renderTourStep(); }
+    });
+    document.getElementById('guideNextBtn').addEventListener('click', () => {
+      if (tourStep < TOUR_STEPS.length - 1) { tourStep++; renderTourStep(); }
+      else closeGuide();
+    });
+
     // Keyboard Shortcuts
     const closeSettings = () => document.getElementById('settingsOverlay').classList.add('hidden');
     document.getElementById('toggleSettingsBtn').addEventListener('click', () => {
@@ -2659,6 +2749,7 @@
         closePlanner();
         closeMinors();
         closeSettings();
+        closeGuide();
         document.querySelectorAll('.ms-menu').forEach(m => m.classList.add('hidden'));
         return;
       }
