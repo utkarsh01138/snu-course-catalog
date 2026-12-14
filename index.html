@@ -343,6 +343,23 @@
       border-color: var(--accent);
       color: var(--accent);
     }
+    .wish-card-btn {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      line-height: 1;
+      border: 1px solid var(--glass-border);
+      background: var(--badge-bg);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .wish-card-btn:hover { background: var(--glass-bg-hover); color: var(--text); }
+    .wish-card-btn.added {
+      background: rgba(234, 179, 8, 0.16);
+      border-color: rgba(234, 179, 8, 0.55);
+      color: #eab308;
+    }
 
     /* Modal */
     .modal-overlay {
@@ -964,16 +981,23 @@
     const COMPLETED_KEY = 'snu_completed_courses';
     const SHORTLIST_KEY = 'snu_shortlist_courses';
     const PLAN_KEY = 'snu_semester_plan';
+    const WISHLIST_KEY = 'snu_wishlist_courses';
     const COURSE_TAGS = ['', 'Core', 'Major Elective', 'CCC', 'UWE', 'Minor'];
 
     let completedSet = new Set(JSON.parse(localStorage.getItem(COMPLETED_KEY) || '[]'));
+    let wishlistSet = new Set((() => {
+      try {
+        const arr = JSON.parse(localStorage.getItem(WISHLIST_KEY) || '[]');
+        return Array.isArray(arr) ? arr.slice(0, 150) : [];
+      } catch (e) { return []; }
+    })());
 
     function defaultPlan() {
       const legacy = JSON.parse(localStorage.getItem(SHORTLIST_KEY) || '[]');
       const sem1Courses = Array.isArray(legacy) ? legacy.map(code => ({ code: normalizeCode(code), tag: '' })) : [];
       return {
+        planVersion: 1,
         maxSemCredits: 24,
-        targetTotalCredits: 160,
         activeSemId: 'sem-1',
         semesters: [
           { id: 'sem-1', name: 'Sem 1', completed: false, courses: sem1Courses },
@@ -987,7 +1011,7 @@
     let planState = (() => {
       try {
         const saved = JSON.parse(localStorage.getItem(PLAN_KEY));
-        if (saved && Array.isArray(saved.semesters) && saved.semesters.length > 0) return saved;
+        if (saved && Array.isArray(saved.semesters) && saved.semesters.length > 0) return sanitizePlan(saved);
       } catch (e) {}
       return defaultPlan();
     })();
@@ -1034,8 +1058,79 @@
       'doctoral thesis', 'mtech thesis', 'thesis', 'colloquium', 'special topics'
     ]);
 
+    function safeSetStorage(key, val) {
+      try {
+        localStorage.setItem(key, val);
+      } catch (e) {
+        showToast('Storage full — use ⬇ Export JSON to back up');
+      }
+    }
+
     function normalizeCode(str) {
-      return (str || '').toUpperCase().replace(/\s+/g, '').replace(/^([A-Z]{2,5})(\d)/, '$1 $2').trim();
+      return String(str || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12).replace(/^([A-Z]{2,5})(\d)/, '$1 $2').trim();
+    }
+
+    const VALID_TAGS = new Set(COURSE_TAGS);
+    function sanitizePlan(raw) {
+      const base = defaultPlan();
+      if (!raw || typeof raw !== 'object' || !Array.isArray(raw.semesters) || raw.semesters.length === 0) {
+        return base;
+      }
+      const maxSem = parseFloat(raw.maxSemCredits);
+      const semesters = raw.semesters.slice(0, 16).map((s, idx) => {
+        const name = (typeof s?.name === 'string' && s.name.trim()) ? s.name.trim().slice(0, 24) : `Sem ${idx + 1}`;
+        const id = (typeof s?.id === 'string' && s.id.trim()) ? s.id.trim().slice(0, 32) : `sem-${idx + 1}`;
+        const completed = Boolean(s?.completed);
+        const seen = new Set();
+        const courses = (Array.isArray(s?.courses) ? s.courses : [])
+          .slice(0, 30)
+          .map(item => {
+            const code = normalizeCode(typeof item === 'string' ? item : item?.code);
+            if (!code || seen.has(code)) return null;
+            seen.add(code);
+            const tag = (typeof item?.tag === 'string' && VALID_TAGS.has(item.tag)) ? item.tag : '';
+            return { code, tag };
+          })
+          .filter(Boolean);
+        return { id, name, completed, courses };
+      });
+      const activeSemId = semesters.some(s => s.id === raw.activeSemId) ? raw.activeSemId : semesters[0].id;
+      return {
+        planVersion: 1,
+        maxSemCredits: (Number.isFinite(maxSem) && maxSem >= 1 && maxSem <= 40) ? maxSem : 24,
+        activeSemId,
+        semesters
+      };
+    }
+
+    function encodeCompactSems(semesters) {
+      return semesters.map(s => {
+        const nm = encodeURIComponent(s.name);
+        const done = s.completed ? '1' : '0';
+        const crs = s.courses.map(c => {
+          const code = c.code.replace(/\s+/g, '');
+          return c.tag ? `${code}~${encodeURIComponent(c.tag)}` : code;
+        }).join(',');
+        return `${nm}:${done}:${crs}`;
+      }).join('|');
+    }
+
+    function decodeCompactSems(str) {
+      if (!str || typeof str !== 'string') return null;
+      if (str.trim().startsWith('[')) {
+        const parsed = JSON.parse(str);
+        return Array.isArray(parsed) ? parsed : null;
+      }
+      return str.split('|').slice(0, 16).map((part, idx) => {
+        const [nmRaw, doneRaw, crsRaw = ''] = part.split(':');
+        const name = decodeURIComponent(nmRaw || `Sem ${idx + 1}`);
+        const completed = doneRaw === '1';
+        const courses = crsRaw ? crsRaw.split(',').filter(Boolean).map(tok => {
+          const [codeRaw, tagRaw] = tok.split('~');
+          return { code: normalizeCode(codeRaw), tag: tagRaw ? decodeURIComponent(tagRaw) : '' };
+        }) : [];
+        return { id: `sem-${idx + 1}`, name, completed, courses };
+      });
     }
 
     function normalizeTitle(str) {
@@ -1047,7 +1142,7 @@
     }
 
     function saveCompleted() {
-      localStorage.setItem(COMPLETED_KEY, JSON.stringify([...completedSet].sort()));
+      safeSetStorage(COMPLETED_KEY, JSON.stringify([...completedSet].sort()));
       renderCompletedUI();
       renderPlannerUI();
       renderMinorsUI();
@@ -1055,12 +1150,44 @@
     }
 
     function savePlan({ refilter = true } = {}) {
-      localStorage.setItem(PLAN_KEY, JSON.stringify(planState));
+      safeSetStorage(PLAN_KEY, JSON.stringify(planState));
       renderPlannerUI();
       renderCompletedUI();
       renderMinorsUI();
       refreshCardPlanButtons();
       if (refilter) applyFilters();
+    }
+
+    function saveWishlist() {
+      safeSetStorage(WISHLIST_KEY, JSON.stringify([...wishlistSet].sort()));
+      renderPlannerUI();
+      refreshCardWishlistButtons();
+    }
+
+    function isCourseWishlisted(c) {
+      if (wishlistSet.has(c.code)) return true;
+      return (c.aliases || []).some(a => wishlistSet.has(a));
+    }
+
+    function toggleWishlist(c) {
+      if (isCourseWishlisted(c)) {
+        wishlistSet.delete(c.code);
+        (c.aliases || []).forEach(a => wishlistSet.delete(a));
+      } else {
+        wishlistSet.add(c.code);
+      }
+      saveWishlist();
+    }
+
+    function refreshCardWishlistButtons() {
+      document.querySelectorAll('.wish-card-btn').forEach(btn => {
+        const c = courseByCode.get(btn.dataset.code);
+        if (!c) return;
+        const wished = isCourseWishlisted(c);
+        btn.classList.toggle('added', wished);
+        btn.textContent = wished ? '★' : '☆';
+        btn.title = wished ? 'Remove from Wishlist' : 'Save to Wishlist';
+      });
     }
 
     function getActiveSem() {
@@ -1436,6 +1563,7 @@
       });
     }
 
+    let plannerViewMode = 'sem'; // 'sem' | 'wishlist'
     function renderPlannerUI() {
       const maxSem = parseFloat(planState.maxSemCredits) || 24;
       document.getElementById('maxSemCreditsInput').value = maxSem;
@@ -1482,9 +1610,10 @@
         }, 0);
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `sem-tab ${sem.id === activeSem.id ? 'active' : ''} ${sem.completed ? 'completed-tab' : ''}`;
+        btn.className = `sem-tab ${(plannerViewMode === 'sem' && sem.id === activeSem.id) ? 'active' : ''} ${sem.completed ? 'completed-tab' : ''}`;
         btn.textContent = `${sem.completed ? '✓ ' : ''}${sem.name} (${formatCredits(semCr)})`;
         btn.addEventListener('click', () => {
+          plannerViewMode = 'sem';
           planState.activeSemId = sem.id;
           savePlan({ refilter: false });
         });
@@ -1498,11 +1627,94 @@
       addSemBtn.addEventListener('click', () => {
         const nextNum = planState.semesters.length + 1;
         const newId = `sem-${Date.now()}`;
+        plannerViewMode = 'sem';
         planState.semesters.push({ id: newId, name: `Sem ${nextNum}`, completed: false, courses: [] });
         planState.activeSemId = newId;
         savePlan({ refilter: false });
       });
       tabsEl.appendChild(addSemBtn);
+
+      const wishTabBtn = document.createElement('button');
+      wishTabBtn.type = 'button';
+      wishTabBtn.className = `sem-tab ${plannerViewMode === 'wishlist' ? 'active' : ''}`;
+      wishTabBtn.textContent = `★ Wishlist (${wishlistSet.size})`;
+      wishTabBtn.addEventListener('click', () => {
+        plannerViewMode = 'wishlist';
+        renderPlannerUI();
+      });
+      tabsEl.appendChild(wishTabBtn);
+
+      const activeCr = activeSem.courses.reduce((sum, item) => {
+        const c = courseByCode.get(item.code);
+        return sum + (c?.units ? parseFloat(c.units) || 0 : 0);
+      }, 0);
+      document.getElementById('togglePlannerBtn').textContent = `📅 ${activeSem.name} (${formatCredits(activeCr)} / ${formatCredits(maxSem)} cr)`;
+
+      const activeSemBox = document.getElementById('activeSemBox');
+      const listEl = document.getElementById('plannerItems');
+      listEl.innerHTML = '';
+
+      if (plannerViewMode === 'wishlist') {
+        activeSemBox.classList.add('hidden');
+        if (wishlistSet.size === 0) {
+          listEl.innerHTML = '<p style="color:var(--muted); font-size:0.84rem; text-align:center; padding:24px 8px;">Your Wishlist is empty.<br>Click <strong>☆</strong> on any course card to save it for later.</p>';
+          return;
+        }
+        [...wishlistSet].sort().forEach(code => {
+          const course = courseByCode.get(code);
+          const row = document.createElement('div');
+          row.className = 'drawer-item';
+          const displayCode = course ? course.code : code;
+          const displayTitle = course ? course.title : 'Unknown course';
+          const unitsText = course?.units ? `${course.units} cr` : '—';
+          row.innerHTML = `
+            <div class="drawer-item-info">
+              <div class="drawer-item-code">${escapeHtml(displayCode)} · <span style="font-weight:500; color:var(--muted);">${unitsText}</span></div>
+              <div class="drawer-item-title">${escapeHtml(displayTitle)}</div>
+            </div>
+            <div class="drawer-item-right">
+              <select class="tag-select wish-sem-select" title="Choose semester">
+                ${planState.semesters.map(s => `<option value="${escapeHtml(s.id)}" ${s.id === activeSem.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
+              </select>
+              <button class="move-btn wish-move-btn" title="Move to selected semester">→ Move</button>
+              <button class="drawer-remove" title="Remove from Wishlist" aria-label="Remove ${escapeHtml(displayCode)}">✕</button>
+            </div>
+          `;
+          const semSel = row.querySelector('.wish-sem-select');
+          semSel.addEventListener('click', e => e.stopPropagation());
+          row.querySelector('.wish-move-btn').addEventListener('click', e => {
+            e.stopPropagation();
+            const targetSem = planState.semesters.find(s => s.id === semSel.value) || activeSem;
+            const norm = course ? course.code : code;
+            if (!targetSem.courses.some(item => item.code === norm)) {
+              targetSem.courses.push({ code: norm, tag: '' });
+            }
+            wishlistSet.delete(code);
+            if (course) {
+              wishlistSet.delete(course.code);
+              course.aliases.forEach(a => wishlistSet.delete(a));
+            }
+            safeSetStorage(WISHLIST_KEY, JSON.stringify([...wishlistSet].sort()));
+            refreshCardWishlistButtons();
+            savePlan({ refilter: targetSem.completed });
+            showToast(`Moved ${displayCode} → ${targetSem.name}`);
+          });
+          row.querySelector('.drawer-remove').addEventListener('click', e => {
+            e.stopPropagation();
+            wishlistSet.delete(code);
+            if (course) {
+              wishlistSet.delete(course.code);
+              course.aliases.forEach(a => wishlistSet.delete(a));
+            }
+            saveWishlist();
+          });
+          if (course) row.addEventListener('click', () => openModal(course));
+          listEl.appendChild(row);
+        });
+        return;
+      }
+
+      activeSemBox.classList.remove('hidden');
 
       // Active semester header & meter
       const activeIdx = planState.semesters.findIndex(s => s.id === activeSem.id);
@@ -1512,19 +1724,12 @@
       document.getElementById('lblSemCompleted').classList.toggle('active', semToggle.checked);
       document.getElementById('deleteSemBtn').style.display = planState.semesters.length > 1 ? 'inline' : 'none';
 
-      const activeCr = activeSem.courses.reduce((sum, item) => {
-        const c = courseByCode.get(item.code);
-        return sum + (c?.units ? parseFloat(c.units) || 0 : 0);
-      }, 0);
-      document.getElementById('togglePlannerBtn').textContent = `📅 ${activeSem.name} (${formatCredits(activeCr)} / ${formatCredits(maxSem)} cr)`;
       document.getElementById('semCreditsText').textContent = `${formatCredits(activeCr)} / ${formatCredits(maxSem)} credits`;
       const semBar = document.getElementById('semCreditBarFill');
       semBar.style.width = `${Math.min(100, (activeCr / maxSem) * 100)}%`;
       semBar.classList.toggle('over', activeCr > maxSem);
 
       // Active semester course list
-      const listEl = document.getElementById('plannerItems');
-      listEl.innerHTML = '';
       if (activeSem.courses.length === 0) {
         listEl.innerHTML = `<p style="color:var(--muted); font-size:0.84rem; text-align:center; padding:24px 8px;">No courses in ${escapeHtml(activeSem.name)} yet.<br>Click <strong>+ ${escapeHtml(activeSem.name)}</strong> on any course card to add it.</p>`;
         return;
@@ -1642,6 +1847,9 @@
           <button id="modalMarkDoneBtn" class="theme-btn glass" style="${done ? 'color:var(--green); border-color:var(--green);' : ''}">
             ${done ? '✓ Completed (Click to undo)' : '+ Mark as Completed'}
           </button>
+          <button id="modalWishlistBtn" class="theme-btn glass" style="${isCourseWishlisted(c) ? 'color:#eab308; border-color:rgba(234,179,8,0.6);' : ''}">
+            ${isCourseWishlisted(c) ? '★ In Wishlist' : '☆ Wishlist'}
+          </button>
           <div style="display:inline-flex; gap:6px; align-items:center;">
             <select id="modalSemSelect" style="width:auto; padding:7px 10px; border-radius:999px; font-size:0.82rem;">
               ${planState.semesters.map(s => `<option value="${escapeHtml(s.id)}" ${targetSem && s.id === targetSem.id ? 'selected' : ''}>${escapeHtml(s.name)}${isCourseInSem(c, s) ? ' ✓' : ''}</option>`).join('')}
@@ -1701,6 +1909,10 @@
           completedSet.add(c.code);
         }
         saveCompleted();
+        openModal(c);
+      });
+      document.getElementById('modalWishlistBtn').addEventListener('click', () => {
+        toggleWishlist(c);
         openModal(c);
       });
       document.getElementById('modalSemSelect').addEventListener('change', e => {
@@ -1877,6 +2089,10 @@
       ]);
     }
 
+    function hasExistingUserData() {
+      return completedSet.size > 0 || wishlistSet.size > 0 || planState.semesters.some(s => s.courses.length > 0);
+    }
+
     function loadFromUrlHash() {
       const hash = window.location.hash.replace(/^#/, '');
       if (!hash) return;
@@ -1884,26 +2100,38 @@
       const doneParam = params.get('done');
       const semsParam = params.get('sems');
       const planParam = params.get('plan');
+      const wishParam = params.get('wish');
+      if (!doneParam && !semsParam && !planParam && !wishParam) return;
+
+      if (hasExistingUserData()) {
+        if (!confirm('Load shared plan from URL? This will replace or merge with your current saved courses.')) return;
+      }
 
       if (doneParam) {
-        doneParam.split(',').map(normalizeCode).filter(Boolean).forEach(code => completedSet.add(code));
-        localStorage.setItem(COMPLETED_KEY, JSON.stringify([...completedSet].sort()));
+        doneParam.split(',').slice(0, 100).map(normalizeCode).filter(Boolean).forEach(code => completedSet.add(code));
+        safeSetStorage(COMPLETED_KEY, JSON.stringify([...completedSet].sort()));
+      }
+      if (wishParam) {
+        wishParam.split(',').slice(0, 100).map(normalizeCode).filter(Boolean).forEach(code => wishlistSet.add(code));
+        safeSetStorage(WISHLIST_KEY, JSON.stringify([...wishlistSet].sort()));
       }
       if (semsParam) {
         try {
-          const parsed = JSON.parse(decodeURIComponent(semsParam));
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            planState.semesters = parsed;
-            planState.activeSemId = parsed[0].id;
-            localStorage.setItem(PLAN_KEY, JSON.stringify(planState));
+          const decoded = decodeCompactSems(decodeURIComponent(semsParam));
+          if (Array.isArray(decoded) && decoded.length > 0) {
+            planState = sanitizePlan({ ...planState, semesters: decoded, activeSemId: decoded[0].id });
+            safeSetStorage(PLAN_KEY, JSON.stringify(planState));
           }
-        } catch (e) {}
+        } catch (e) {
+          showToast('Invalid shared plan link');
+        }
       } else if (planParam) {
         const sem = getActiveSem();
-        planParam.split(',').map(normalizeCode).filter(Boolean).forEach(code => {
+        planParam.split(',').slice(0, 30).map(normalizeCode).filter(Boolean).forEach(code => {
           if (!sem.courses.some(item => item.code === code)) sem.courses.push({ code, tag: '' });
         });
-        localStorage.setItem(PLAN_KEY, JSON.stringify(planState));
+        planState = sanitizePlan(planState);
+        safeSetStorage(PLAN_KEY, JSON.stringify(planState));
       }
     }
 
@@ -2001,6 +2229,7 @@
 
       slice.forEach(c => {
         const done = isCourseDone(c);
+        const wished = isCourseWishlisted(c);
         const inActive = activeSem && isCourseInSem(c, activeSem);
         const inAny = findCourseSemester(c);
         const planLabel = inActive
@@ -2022,7 +2251,8 @@
             ${c.units ? `<span class="pill">${escapeHtml(c.units)} units</span>` : ''}
             ${c.career ? `<span class="pill">${escapeHtml(c.career)}</span>` : ''}
             ${c.aliases.length ? `<span class="pill">also: ${escapeHtml(c.aliases.join(', '))}</span>` : ''}
-            <button type="button" class="shortlist-card-btn ${inAny ? 'added' : ''}" data-code="${escapeHtml(c.code)}">
+            <button type="button" class="wish-card-btn ${wished ? 'added' : ''}" data-code="${escapeHtml(c.code)}" title="${wished ? 'Remove from Wishlist' : 'Save to Wishlist'}" style="margin-left:auto;">${wished ? '★' : '☆'}</button>
+            <button type="button" class="shortlist-card-btn ${inAny ? 'added' : ''}" data-code="${escapeHtml(c.code)}" style="margin-left:0;">
               ${escapeHtml(planLabel)}
             </button>
           </div>
@@ -2030,6 +2260,10 @@
         card.querySelector('.code').addEventListener('click', e => {
           e.stopPropagation();
           copyCourseCode(c.code);
+        });
+        card.querySelector('.wish-card-btn').addEventListener('click', e => {
+          e.stopPropagation();
+          toggleWishlist(c);
         });
         card.querySelector('.shortlist-card-btn').addEventListener('click', e => {
           e.stopPropagation();
@@ -2131,7 +2365,8 @@
 
     document.getElementById('clearSemBtn').addEventListener('click', () => {
       const activeSem = getActiveSem();
-      if (!activeSem) return;
+      if (!activeSem || activeSem.courses.length === 0) return;
+      if (!confirm(`Clear all ${activeSem.courses.length} course(s) in ${activeSem.name}?`)) return;
       activeSem.courses = [];
       savePlan({ refilter: activeSem.completed });
     });
@@ -2139,6 +2374,8 @@
     document.getElementById('deleteSemBtn').addEventListener('click', () => {
       if (planState.semesters.length <= 1) return;
       const idx = planState.semesters.findIndex(s => s.id === planState.activeSemId);
+      const target = planState.semesters[idx];
+      if (target?.courses.length > 0 && !confirm(`Delete ${target.name} and its ${target.courses.length} course(s)?`)) return;
       const removed = planState.semesters.splice(idx, 1)[0];
       planState.activeSemId = planState.semesters[Math.max(0, idx - 1)].id;
       savePlan({ refilter: Boolean(removed?.completed) });
@@ -2205,16 +2442,24 @@
       if (e.key === 'Enter') addCompletedFromInput();
     });
     document.getElementById('clearCompletedBtn').addEventListener('click', () => {
+      if (completedSet.size === 0) return;
+      if (!confirm(`Clear all ${completedSet.size} manually added completed course(s)?`)) return;
       completedSet.clear();
       saveCompleted();
     });
 
     document.getElementById('shareUrlBtn').addEventListener('click', () => {
       const params = new URLSearchParams();
-      if (completedSet.size) params.set('done', [...completedSet].sort().join(','));
+      if (completedSet.size) params.set('done', [...completedSet].sort().map(c => c.replace(/\s+/g, '')).join(','));
+      if (wishlistSet.size) params.set('wish', [...wishlistSet].sort().map(c => c.replace(/\s+/g, '')).join(','));
       const nonEmptySems = planState.semesters.filter(s => s.courses.length > 0 || s.completed);
-      if (nonEmptySems.length) params.set('sems', encodeURIComponent(JSON.stringify(planState.semesters)));
+      if (nonEmptySems.length) params.set('sems', encodeCompactSems(planState.semesters));
       const hashStr = params.toString();
+      const fullUrl = `${window.location.origin}${window.location.pathname}${window.location.search}${hashStr ? '#' + hashStr : ''}`;
+      if (fullUrl.length > 3500) {
+        showToast('URL too long — use ⬇ Export JSON instead');
+        return;
+      }
       history.replaceState(null, '', hashStr ? `#${hashStr}` : window.location.pathname + window.location.search);
       if (navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(window.location.href)
@@ -2228,6 +2473,7 @@
     document.getElementById('exportProfileBtn').addEventListener('click', () => {
       const payload = {
         completed: [...completedSet].sort(),
+        wishlist: [...wishlistSet].sort(),
         plan: planState
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -2246,22 +2492,39 @@
     document.getElementById('importProfileInput').addEventListener('change', e => {
       const file = e.target.files[0];
       if (!file) return;
+      if (file.size > 512 * 1024) {
+        showToast('Profile file too large (max 512 KB)');
+        e.target.value = '';
+        return;
+      }
       const reader = new FileReader();
       reader.onload = ev => {
         try {
           const data = JSON.parse(ev.target.result);
+          if (!data || typeof data !== 'object') throw new Error('Invalid');
+          if (hasExistingUserData() && !confirm('Import profile? This will replace your current completed courses and semester plan.')) {
+            return;
+          }
           if (Array.isArray(data.completed)) {
-            completedSet = new Set(data.completed.map(normalizeCode).filter(Boolean));
+            completedSet = new Set(data.completed.slice(0, 150).map(normalizeCode).filter(Boolean));
+          }
+          if (Array.isArray(data.wishlist)) {
+            wishlistSet = new Set(data.wishlist.slice(0, 150).map(normalizeCode).filter(Boolean));
           }
           if (data.plan && Array.isArray(data.plan.semesters) && data.plan.semesters.length > 0) {
-            planState = data.plan;
+            planState = sanitizePlan(data.plan);
           } else if (Array.isArray(data.shortlist)) {
-            planState = defaultPlan();
-            planState.semesters[0].courses = data.shortlist.map(c => ({ code: normalizeCode(c), tag: '' }));
+            planState = sanitizePlan({
+              ...defaultPlan(),
+              semesters: [{ id: 'sem-1', name: 'Sem 1', completed: false, courses: data.shortlist.map(c => ({ code: c, tag: '' })) }]
+            });
           }
-          localStorage.setItem(COMPLETED_KEY, JSON.stringify([...completedSet].sort()));
+          safeSetStorage(COMPLETED_KEY, JSON.stringify([...completedSet].sort()));
+          safeSetStorage(WISHLIST_KEY, JSON.stringify([...wishlistSet].sort()));
           savePlan({ refilter: true });
-          showToast('✓ Profile imported');
+          refreshCardWishlistButtons();
+          const semCoursesCount = planState.semesters.reduce((n, s) => n + s.courses.length, 0);
+          showToast(`✓ Imported ${completedSet.size} completed, ${semCoursesCount} planned, ${wishlistSet.size} wishlist`);
         } catch (err) {
           showToast('Invalid profile JSON');
         }
