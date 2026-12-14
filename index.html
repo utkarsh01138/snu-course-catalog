@@ -121,12 +121,13 @@
 
     .controls-row {
       display: grid;
-      grid-template-columns: 2fr 1.1fr 1.1fr 1fr;
+      grid-template-columns: 2fr 1.2fr 1fr auto 0.9fr;
       gap: 8px;
+      align-items: center;
     }
     .controls-row-2 {
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 8px;
     }
     @media (max-width: 900px) {
@@ -804,7 +805,7 @@
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button id="toggleMinorsBtn" class="theme-btn glass hidden">🎓 Minors</button>
         <button id="togglePlannerBtn" class="theme-btn glass hidden">📅 Planner (0 cr)</button>
-        <button id="toggleCompletedBtn" class="theme-btn glass hidden">✓ My Courses (0)</button>
+        <button id="toggleSettingsBtn" class="theme-btn glass hidden" title="Settings & Backup">⚙ Settings</button>
         <button id="themeToggle" class="theme-btn glass" aria-label="Toggle theme">🌙 Dark</button>
       </div>
     </header>
@@ -816,40 +817,18 @@
     </div>
 
     <div id="app" class="hidden">
-      <!-- Completed Courses Drawer -->
-      <div id="completedPanel" class="completed-panel glass hidden">
-        <div class="completed-top">
-          <button id="toggleCompletedInputBtn" class="theme-btn glass">▾ Add / Edit Courses</button>
-          <button id="shareUrlBtn" class="theme-btn glass" title="Copy shareable URL with your completed & planned courses">🔗 Share URL</button>
-          <button id="exportProfileBtn" class="theme-btn glass" title="Download completed & planned courses as JSON">⬇ Export</button>
-          <button id="importProfileBtn" class="theme-btn glass" title="Restore from exported JSON">⬆ Import</button>
-          <input type="file" id="importProfileInput" accept=".json" class="hidden" />
-          <button id="clearCompletedBtn" class="btn-link" style="margin-left:auto;">Clear manual</button>
-        </div>
-        <div id="completedInputRow" class="completed-top" style="margin-top:10px;">
-          <input type="text" id="completedInput" placeholder="Add completed courses (e.g. CSD 1001, MAT 1003, PHY 1011) and press Enter..." />
-          <button id="addCompletedBtn" class="theme-btn glass">Add</button>
-        </div>
-        <div id="completedChips" class="chips-list"></div>
-      </div>
-
       <!-- Filter Controls -->
       <div class="controls-wrap glass">
         <div class="controls-row">
           <div class="search-wrap">
-            <input type="text" id="search" placeholder="Search code, title, prereqs, or dept... (Press /)" />
+            <input type="text" id="search" placeholder="Search code, title, prof, prereqs... (Press /)" />
             <button type="button" id="clearSearchBtn" class="search-clear hidden" aria-label="Clear search">✕</button>
           </div>
-          <div class="ms-wrap" id="schoolFilter"></div>
           <div class="ms-wrap" id="deptFilter"></div>
-          <div class="ms-wrap" id="minorFilter"></div>
-        </div>
-        <div class="controls-row-2">
-          <div class="ms-wrap" id="careerFilter"></div>
-          <div class="ms-wrap" id="unitsFilter"></div>
-          <div class="ms-wrap" id="levelFilter"></div>
-          <div class="ms-wrap" id="componentFilter"></div>
-          <div class="ms-wrap" id="typeFilter"></div>
+          <select id="batchFilter" title="Your batch (contextualizes Major vs UWE)">
+            <option value="">Batch: All</option>
+          </select>
+          <button type="button" id="toggleMoreFiltersBtn" class="theme-btn glass" style="padding:8px 12px; font-size:0.82rem;">Filters ▾</button>
           <select id="sortFilter">
             <option value="code-asc">Sort: Code (A–Z)</option>
             <option value="units-asc">Sort: Credits (Low → High)</option>
@@ -858,11 +837,23 @@
           </select>
         </div>
 
-        <div class="toggles-row">
-          <label class="toggle-chip" id="lblNoPrereq"><input type="checkbox" id="noPrereqToggle" />No Prereqs</label>
-          <label class="toggle-chip" id="lblEligible"><input type="checkbox" id="eligibleToggle" />Eligible Only</label>
-          <label class="toggle-chip" id="lblHideDone"><input type="checkbox" id="hideDoneToggle" />Hide Completed</label>
-          <label class="toggle-chip active" id="lblGroupDupes"><input type="checkbox" id="groupDupesToggle" checked />Group Old/New Codes</label>
+        <div id="moreFiltersPanel" class="hidden" style="display:flex; flex-direction:column; gap:10px; padding-top:4px; border-top:1px solid var(--glass-border);">
+          <div class="controls-row-2">
+            <div class="ms-wrap" id="schoolFilter"></div>
+            <div class="ms-wrap" id="minorFilter"></div>
+            <div class="ms-wrap" id="careerFilter"></div>
+            <div class="ms-wrap" id="unitsFilter"></div>
+            <div class="ms-wrap" id="levelFilter"></div>
+            <div class="ms-wrap" id="componentFilter"></div>
+            <div class="ms-wrap" id="typeFilter"></div>
+          </div>
+
+          <div class="toggles-row">
+            <label class="toggle-chip" id="lblNoPrereq"><input type="checkbox" id="noPrereqToggle" />No Prereqs</label>
+            <label class="toggle-chip" id="lblEligible"><input type="checkbox" id="eligibleToggle" />Eligible Only</label>
+            <label class="toggle-chip" id="lblHideDone"><input type="checkbox" id="hideDoneToggle" />Hide Completed</label>
+            <label class="toggle-chip active" id="lblGroupDupes"><input type="checkbox" id="groupDupesToggle" checked />Group Old/New Codes</label>
+          </div>
         </div>
       </div>
 
@@ -950,6 +941,42 @@
     </div>
   </div>
 
+  <!-- Settings & Backup Side Drawer -->
+  <div id="settingsOverlay" class="drawer-overlay hidden">
+    <div class="drawer glass" id="settingsDrawer">
+      <div class="drawer-header">
+        <h2>⚙ Settings & Backup</h2>
+        <button class="modal-close" id="closeSettingsBtn" aria-label="Close settings" style="position:static;">✕</button>
+      </div>
+
+      <div class="credit-meter">
+        <div style="font-size:0.8rem; font-weight:700; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.04em; color:var(--muted);">Backup & Transfer</div>
+        <p style="font-size:0.78rem; color:var(--muted); margin-bottom:10px;">Export all your semesters, wishlist, completed courses, and batch settings to move across browsers or devices.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="exportProfileBtn" class="theme-btn glass">⬇ Download Backup</button>
+          <button id="importProfileBtn" class="theme-btn glass">⬆ Restore Backup</button>
+          <button id="shareUrlBtn" class="theme-btn glass">🔗 Share URL</button>
+          <input type="file" id="importProfileInput" accept=".json" class="hidden" />
+        </div>
+        <div style="margin-top:10px; padding-top:8px; border-top:1px solid var(--glass-border);">
+          <button id="resetAllDataBtn" class="btn-link" style="font-size:0.76rem; color:var(--red);">Reset all saved data</button>
+        </div>
+      </div>
+
+      <div class="credit-meter">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span id="completedCountLabel" style="font-size:0.8rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--muted);">Completed Courses (0)</span>
+          <button id="clearCompletedBtn" class="btn-link" style="font-size:0.74rem;">Clear manual</button>
+        </div>
+        <div id="completedInputRow" class="completed-top">
+          <input type="text" id="completedInput" placeholder="Quick-add (e.g. CSD 1001, MAT 1003)..." style="min-width:0;" />
+          <button id="addCompletedBtn" class="theme-btn glass">Add</button>
+        </div>
+        <div id="completedChips" class="chips-list"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="toast glass hidden"></div>
 
@@ -987,7 +1014,9 @@
     const SHORTLIST_KEY = 'snu_shortlist_courses';
     const PLAN_KEY = 'snu_semester_plan';
     const WISHLIST_KEY = 'snu_wishlist_courses';
+    const BATCH_KEY = 'snu_user_batch';
     const COURSE_TAGS = ['', 'Core', 'Major Elective', 'CCC', 'UWE', 'Minor'];
+    let selectedBatch = localStorage.getItem(BATCH_KEY) || '';
 
     let completedSet = new Set(JSON.parse(localStorage.getItem(COMPLETED_KEY) || '[]'));
     let wishlistSet = new Set((() => {
@@ -1483,13 +1512,26 @@
 
       const cohorts = [...cohortCoursesMap.keys()].sort();
       const cohortSel = document.getElementById('cohortSelect');
+      const batchSel = document.getElementById('batchFilter');
       if (cohorts.length) {
         cohortSel.innerHTML = cohorts.map(ch => `<option value="${escapeHtml(ch)}">${escapeHtml(ch)} (${cohortCoursesMap.get(ch).size} core)</option>`).join('');
+        batchSel.innerHTML = '<option value="">Batch: All</option>' + cohorts.map(ch => `<option value="${escapeHtml(ch)}">Batch: ${escapeHtml(ch)}</option>`).join('');
+        if (selectedBatch && cohorts.includes(selectedBatch)) {
+          batchSel.value = selectedBatch;
+          cohortSel.value = selectedBatch;
+        }
         document.getElementById('cohortFillRow').classList.remove('hidden');
       }
 
       populateDropdowns();
       applyFilters();
+    }
+
+    function isCourseMajorForBatch(c, batch) {
+      if (!batch) return false;
+      const set = cohortCoursesMap.get(batch);
+      if (!set) return false;
+      return set.has(c.code) || (c.aliases || []).some(a => set.has(a));
     }
 
     function initMinors(data) {
@@ -1617,7 +1659,7 @@
 
     function renderCompletedUI() {
       const effective = getAllEffectiveCompletedSet();
-      document.getElementById('toggleCompletedBtn').textContent = `✓ My Courses (${effective.size})`;
+      document.getElementById('completedCountLabel').textContent = `Completed Courses (${effective.size})`;
       const container = document.getElementById('completedChips');
       container.innerHTML = '';
 
@@ -1951,7 +1993,7 @@
             <div class="meta-box"><div class="meta-label">Career</div><div class="meta-val">${escapeHtml(c.career || '—')}</div></div>
             <div class="meta-box"><div class="meta-label">Components</div><div class="meta-val">${escapeHtml(comps)}</div></div>
             ${c.faculty?.length ? `<div class="meta-box"><div class="meta-label">Faculty</div><div class="meta-val">${escapeHtml(c.faculty.join(', '))}</div></div>` : ''}
-            ${c.offeredThisTerm ? `<div class="meta-box"><div class="meta-label">Offering</div><div class="meta-val">${escapeHtml([...(c.courseTypes || []), ...(c.openAsUWE && !(c.courseTypes || []).includes('UWE') ? ['Open as UWE'] : [])].join(', ') || 'Offered')}</div></div>` : ''}
+            ${c.offeredThisTerm ? `<div class="meta-box"><div class="meta-label">Offering${selectedBatch ? ` (${escapeHtml(selectedBatch)})` : ''}</div><div class="meta-val">${escapeHtml(isCourseMajorForBatch(c, selectedBatch) ? 'Major Core' : ([...(c.courseTypes || []), ...(c.openAsUWE && !(c.courseTypes || []).includes('UWE') ? ['Open as UWE'] : [])].join(', ') || 'Offered'))}</div></div>` : ''}
           </div>
           ${c.prerequisites ? `
             <div class="modal-section">
@@ -2234,16 +2276,10 @@
       activeCourses = buildCourseList(document.getElementById('groupDupesToggle').checked);
       loadFromUrlHash();
 
-      // Collapse completed input automatically if user already has completed courses
-      if (getAllEffectiveCompletedSet().size > 0) {
-        document.getElementById('completedInputRow').classList.add('hidden');
-        document.getElementById('toggleCompletedInputBtn').textContent = '▸ Add / Edit Courses';
-      }
-
       document.getElementById('dropzone').classList.add('hidden');
       document.getElementById('app').classList.remove('hidden');
-      document.getElementById('toggleCompletedBtn').classList.remove('hidden');
       document.getElementById('togglePlannerBtn').classList.remove('hidden');
+      document.getElementById('toggleSettingsBtn').classList.remove('hidden');
 
       populateDropdowns();
       renderCompletedUI();
@@ -2292,12 +2328,13 @@
         }
         if (filterState.type.size) {
           let matchType = false;
+          const isMajorForMe = isCourseMajorForBatch(c, selectedBatch);
           for (const t of filterState.type) {
             if (t === 'offered' && c.offeredThisTerm) matchType = true;
-            else if (t === 'UWE' && (c.openAsUWE || (c.courseTypes || []).includes('UWE'))) matchType = true;
-            else if (t === 'Major' && (c.courseTypes || []).some(ct => ct === 'Major' || ct === 'Major/Major Elective')) matchType = true;
+            else if (t === 'UWE' && !isMajorForMe && (c.openAsUWE || (c.courseTypes || []).includes('UWE'))) matchType = true;
+            else if (t === 'Major' && (isMajorForMe || (!selectedBatch && (c.courseTypes || []).some(ct => ct === 'Major' || ct === 'Major/Major Elective')))) matchType = true;
             else if (t === 'Major Elective' && (c.courseTypes || []).some(ct => ct === 'Major Elective' || ct === 'Major/Major Elective')) matchType = true;
-            else if ((c.courseTypes || []).includes(t)) matchType = true;
+            else if (t !== 'UWE' && t !== 'Major' && (c.courseTypes || []).includes(t)) matchType = true;
           }
           if (!matchType) return false;
         }
@@ -2320,6 +2357,14 @@
 
       document.getElementById('resultCount').textContent =
         `Showing ${filteredCourses.length.toLocaleString()} of ${activeCourses.length.toLocaleString()} courses`;
+
+      const advCount = filterState.school.size + filterState.minor.size + filterState.career.size +
+        filterState.units.size + filterState.level.size + filterState.component.size + filterState.type.size +
+        (noPrereq ? 1 : 0) + (eligibleOnly ? 1 : 0) + (hideDone ? 1 : 0);
+      const moreBtn = document.getElementById('toggleMoreFiltersBtn');
+      const isMoreOpen = !document.getElementById('moreFiltersPanel').classList.contains('hidden');
+      moreBtn.textContent = `Filters${advCount ? ` (${advCount})` : ''} ${isMoreOpen ? '▴' : '▾'}`;
+      moreBtn.style.borderColor = advCount ? 'var(--accent)' : '';
 
       document.getElementById('grid').innerHTML = '';
       shownCount = 0;
@@ -2355,8 +2400,11 @@
           <div class="card-meta">
             ${c.units ? `<span class="pill">${escapeHtml(c.units)} units</span>` : ''}
             ${c.career ? `<span class="pill">${escapeHtml(c.career)}</span>` : ''}
-            ${(c.courseTypes || []).includes('CCC') ? `<span class="pill" style="color:var(--accent);">CCC</span>` : ''}
-            ${(c.openAsUWE || (c.courseTypes || []).includes('UWE')) ? `<span class="pill" style="color:var(--green);">UWE</span>` : ''}
+            ${isCourseMajorForBatch(c, selectedBatch)
+              ? `<span class="pill" style="color:var(--accent);">Major</span>`
+              : ((c.courseTypes || []).includes('CCC')
+                ? `<span class="pill" style="color:var(--accent);">CCC</span>`
+                : ((c.openAsUWE || (c.courseTypes || []).includes('UWE')) ? `<span class="pill" style="color:var(--green);">UWE</span>` : ''))}
             ${c.aliases.length ? `<span class="pill">also: ${escapeHtml(c.aliases.join(', '))}</span>` : ''}
             <button type="button" class="wish-card-btn ${wished ? 'added' : ''}" data-code="${escapeHtml(c.code)}" title="${wished ? 'Remove from Wishlist' : 'Save to Wishlist'}" style="margin-left:auto;">${wished ? '★' : '☆'}</button>
             <button type="button" class="shortlist-card-btn ${inAny ? 'added' : ''}" data-code="${escapeHtml(c.code)}" style="margin-left:0;">
@@ -2400,6 +2448,16 @@
       searchInputEl.focus();
     });
     document.getElementById('sortFilter').addEventListener('change', applyFilters);
+    document.getElementById('toggleMoreFiltersBtn').addEventListener('click', () => {
+      document.getElementById('moreFiltersPanel').classList.toggle('hidden');
+      applyFilters();
+    });
+    document.getElementById('batchFilter').addEventListener('change', e => {
+      selectedBatch = e.target.value;
+      safeSetStorage(BATCH_KEY, selectedBatch);
+      if (selectedBatch) document.getElementById('cohortSelect').value = selectedBatch;
+      applyFilters();
+    });
 
     const bindToggle = (inputId, labelId, onChange) => {
       const input = document.getElementById(inputId);
@@ -2531,11 +2589,37 @@
     });
 
     // Keyboard Shortcuts
+    const closeSettings = () => document.getElementById('settingsOverlay').classList.add('hidden');
+    document.getElementById('toggleSettingsBtn').addEventListener('click', () => {
+      document.getElementById('settingsOverlay').classList.toggle('hidden');
+    });
+    document.getElementById('closeSettingsBtn').addEventListener('click', closeSettings);
+    document.getElementById('settingsOverlay').addEventListener('click', e => {
+      if (e.target.id === 'settingsOverlay') closeSettings();
+    });
+    document.getElementById('resetAllDataBtn').addEventListener('click', () => {
+      if (!confirm('Reset ALL saved data (semesters, wishlist, completed courses, batch)? This cannot be undone.')) return;
+      localStorage.removeItem(COMPLETED_KEY);
+      localStorage.removeItem(PLAN_KEY);
+      localStorage.removeItem(WISHLIST_KEY);
+      localStorage.removeItem(SHORTLIST_KEY);
+      localStorage.removeItem(BATCH_KEY);
+      completedSet.clear();
+      wishlistSet.clear();
+      selectedBatch = '';
+      document.getElementById('batchFilter').value = '';
+      planState = defaultPlan();
+      savePlan({ refilter: true });
+      refreshCardWishlistButtons();
+      showToast('All saved data cleared');
+    });
+
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
         closeModal();
         closePlanner();
         closeMinors();
+        closeSettings();
         document.querySelectorAll('.ms-menu').forEach(m => m.classList.add('hidden'));
         return;
       }
@@ -2547,16 +2631,6 @@
         searchEl.focus();
         searchEl.select();
       }
-    });
-
-    // Completed courses drawer & Profile Import/Export/Share
-    document.getElementById('toggleCompletedBtn').addEventListener('click', () => {
-      document.getElementById('completedPanel').classList.toggle('hidden');
-    });
-    document.getElementById('toggleCompletedInputBtn').addEventListener('click', () => {
-      const row = document.getElementById('completedInputRow');
-      const nowHidden = row.classList.toggle('hidden');
-      document.getElementById('toggleCompletedInputBtn').textContent = nowHidden ? '▸ Add / Edit Courses' : '▾ Add / Edit Courses';
     });
 
     function addCompletedFromInput() {
@@ -2603,6 +2677,7 @@
       const payload = {
         completed: [...completedSet].sort(),
         wishlist: [...wishlistSet].sort(),
+        batch: selectedBatch,
         plan: planState
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -2639,6 +2714,12 @@
           }
           if (Array.isArray(data.wishlist)) {
             wishlistSet = new Set(data.wishlist.slice(0, 150).map(normalizeCode).filter(Boolean));
+          }
+          if (typeof data.batch === 'string') {
+            selectedBatch = data.batch.trim().slice(0, 16);
+            safeSetStorage(BATCH_KEY, selectedBatch);
+            const batchSel = document.getElementById('batchFilter');
+            if (batchSel) batchSel.value = selectedBatch;
           }
           if (data.plan && Array.isArray(data.plan.semesters) && data.plan.semesters.length > 0) {
             planState = sanitizePlan(data.plan);
