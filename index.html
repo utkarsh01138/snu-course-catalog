@@ -19,6 +19,8 @@
       --accent-soft: rgba(0, 122, 255, 0.13);
       --green: #15803d;
       --green-soft: rgba(22, 163, 74, 0.14);
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.12);
       --badge-bg: rgba(15, 23, 42, 0.06);
       --modal-backdrop: rgba(15, 23, 42, 0.35);
       --bg-gradient:
@@ -42,6 +44,8 @@
       --accent-soft: rgba(255, 255, 255, 0.12);
       --green: #4ade80;
       --green-soft: rgba(74, 222, 128, 0.14);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.14);
       --badge-bg: rgba(255, 255, 255, 0.08);
       --modal-backdrop: rgba(0, 0, 0, 0.65);
       --bg-gradient:
@@ -117,15 +121,20 @@
 
     .controls-row {
       display: grid;
-      grid-template-columns: 2fr 1.2fr 0.9fr 0.9fr 0.8fr;
+      grid-template-columns: 2fr 1.2fr 1.2fr;
+      gap: 8px;
+    }
+    .controls-row-2 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
       gap: 8px;
     }
     @media (max-width: 900px) {
-      .controls-row { grid-template-columns: 1fr 1fr; }
+      .controls-row, .controls-row-2 { grid-template-columns: 1fr 1fr; }
       .controls-wrap { position: static; }
     }
     @media (max-width: 560px) {
-      .controls-row { grid-template-columns: 1fr; }
+      .controls-row, .controls-row-2 { grid-template-columns: 1fr; }
     }
 
     .toggles-row {
@@ -273,7 +282,10 @@
       background: var(--accent-soft);
       padding: 3px 9px;
       border-radius: 8px;
+      cursor: copy;
+      transition: transform 0.12s ease, opacity 0.15s ease;
     }
+    .code:hover { opacity: 0.85; transform: scale(1.03); }
 
     .done-badge {
       font-size: 0.7rem;
@@ -303,6 +315,7 @@
       display: flex;
       gap: 6px;
       flex-wrap: wrap;
+      align-items: center;
       margin-top: auto;
       font-size: 0.74rem;
       color: var(--muted);
@@ -311,6 +324,24 @@
       background: var(--badge-bg);
       padding: 2px 8px;
       border-radius: 6px;
+    }
+    .shortlist-card-btn {
+      margin-left: auto;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      border: 1px solid var(--glass-border);
+      background: var(--badge-bg);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .shortlist-card-btn:hover { background: var(--glass-bg-hover); }
+    .shortlist-card-btn.added {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
     }
 
     /* Modal */
@@ -400,6 +431,173 @@
       cursor: pointer;
     }
     .load-more:hover { background: var(--glass-bg-hover); transform: translateY(-1px); }
+
+    /* Clickable Prereq & Unlocks Pills */
+    .prereq-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 8px;
+      margin: 1px 2px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      vertical-align: baseline;
+    }
+    .prereq-pill:hover { transform: translateY(-1px); opacity: 0.9; }
+    .prereq-pill.done {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: rgba(22, 163, 74, 0.3);
+    }
+    .prereq-pill.missing {
+      background: var(--red-soft);
+      color: var(--red);
+      border-color: rgba(220, 38, 38, 0.25);
+    }
+    .prereq-pill.unknown {
+      background: var(--badge-bg);
+      color: var(--muted);
+      cursor: default;
+    }
+    .unlocks-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .unlock-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--badge-bg);
+      border: 1px solid var(--glass-border);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .unlock-pill:hover { background: var(--glass-bg-hover); transform: translateY(-1px); }
+    .unlock-pill span { color: var(--accent); }
+
+    /* Shortlist Side Drawer */
+    .drawer-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--modal-backdrop);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      justify-content: flex-end;
+      z-index: 45;
+    }
+    .drawer-overlay.hidden { display: none; }
+    .drawer {
+      width: 100%;
+      max-width: 400px;
+      height: 100%;
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      border-radius: 20px 0 0 20px;
+      overflow-y: auto;
+    }
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .drawer-header h2 { font-size: 1.15rem; }
+    .credit-meter {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--badge-bg);
+      border: 1px solid var(--glass-border);
+    }
+    .credit-meter-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .credit-bar-bg {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(128, 128, 128, 0.2);
+      overflow: hidden;
+    }
+    .credit-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+    .credit-bar-fill.over { background: var(--red); }
+    .drawer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .drawer-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--badge-bg);
+      border: 1px solid var(--glass-border);
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .drawer-item:hover { background: var(--glass-bg-hover); }
+    .drawer-item-info { min-width: 0; flex: 1; }
+    .drawer-item-code { font-size: 0.78rem; font-weight: 700; color: var(--accent); }
+    .drawer-item-title {
+      font-size: 0.84rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .drawer-item-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .drawer-remove {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.9rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .drawer-remove:hover { color: var(--red); background: var(--red-soft); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      z-index: 80;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.hidden { opacity: 0; }
   </style>
 </head>
 <body>
@@ -410,6 +608,7 @@
         <p class="subtitle">Fast, searchable university course directory</p>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="toggleShortlistBtn" class="theme-btn glass hidden">📋 Shortlist (0)</button>
         <button id="toggleCompletedBtn" class="theme-btn glass hidden">✓ My Courses (0)</button>
         <button id="reloadFileBtn" class="theme-btn glass hidden" title="Load a newer courses.json">↻ Load JSON</button>
         <button id="themeToggle" class="theme-btn glass" aria-label="Toggle theme">🌙 Dark</button>
@@ -428,6 +627,10 @@
         <div class="completed-top">
           <input type="text" id="completedInput" placeholder="Add completed courses (e.g. CSD 1001, MAT 1003, PHY 1011) and press Enter..." />
           <button id="addCompletedBtn" class="theme-btn glass">Add</button>
+          <button id="shareUrlBtn" class="theme-btn glass" title="Copy shareable URL with your completed & shortlisted courses">🔗 Share URL</button>
+          <button id="exportProfileBtn" class="theme-btn glass" title="Download completed & shortlisted courses as JSON">⬇ Export</button>
+          <button id="importProfileBtn" class="theme-btn glass" title="Restore from exported JSON">⬆ Import</button>
+          <input type="file" id="importProfileInput" accept=".json" class="hidden" />
           <button id="clearCompletedBtn" class="btn-link">Clear all</button>
         </div>
         <div id="completedChips" class="chips-list"></div>
@@ -436,8 +639,11 @@
       <!-- Filter Controls -->
       <div class="controls-wrap glass">
         <div class="controls-row">
-          <input type="text" id="search" placeholder="Search code, title, prereqs, or dept..." />
+          <input type="text" id="search" placeholder="Search code, title, prereqs, or dept... (Press /)" />
+          <select id="schoolFilter"><option value="">All Schools</option></select>
           <select id="deptFilter"><option value="">All Departments</option></select>
+        </div>
+        <div class="controls-row-2">
           <select id="careerFilter"><option value="">All Careers</option></select>
           <select id="unitsFilter"><option value="">All Credits</option></select>
           <select id="levelFilter">
@@ -447,6 +653,17 @@
             <option value="3">300 / 3000</option>
             <option value="4">400 / 4000</option>
             <option value="pg">PG (500+)</option>
+          </select>
+          <select id="componentFilter">
+            <option value="">All Components</option>
+            <option value="no-lab">No Labs / Practical</option>
+            <option value="lab-only">Lab / Practical Only</option>
+          </select>
+          <select id="sortFilter">
+            <option value="code-asc">Sort: Code (A–Z)</option>
+            <option value="units-asc">Sort: Credits (Low → High)</option>
+            <option value="units-desc">Sort: Credits (High → Low)</option>
+            <option value="title-asc">Sort: Title (A–Z)</option>
           </select>
         </div>
 
@@ -473,6 +690,29 @@
     <div class="modal glass" id="modalContent"></div>
   </div>
 
+  <!-- Semester Shortlist Side Drawer -->
+  <div id="shortlistOverlay" class="drawer-overlay hidden">
+    <div class="drawer glass" id="shortlistDrawer">
+      <div class="drawer-header">
+        <h2>Semester Shortlist</h2>
+        <button class="modal-close" id="closeShortlistBtn" aria-label="Close shortlist" style="position:static;">✕</button>
+      </div>
+      <div class="credit-meter">
+        <div class="credit-meter-top">
+          <span id="shortlistCreditsText">0 / 24 credits</span>
+          <button id="clearShortlistBtn" class="btn-link" style="font-size:0.78rem;">Clear all</button>
+        </div>
+        <div class="credit-bar-bg">
+          <div id="creditBarFill" class="credit-bar-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+      <div id="shortlistItems" class="drawer-list"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast glass hidden"></div>
+
   <script>
     // --- Theme ---
     const root = document.documentElement;
@@ -498,11 +738,39 @@
     let activeCourses = [];
     let filteredCourses = [];
     let aliasMap = new Map(); // code -> Set of equivalent codes
+    let courseByCode = new Map(); // code (or alias) -> primary course object
+    let unlocksMap = new Map(); // prereq code -> Array of courses that require it
     let shownCount = 0;
     const PAGE_SIZE = 60;
+    const MAX_CREDITS = 24;
 
     const COMPLETED_KEY = 'snu_completed_courses';
+    const SHORTLIST_KEY = 'snu_shortlist_courses';
     let completedSet = new Set(JSON.parse(localStorage.getItem(COMPLETED_KEY) || '[]'));
+    let shortlistSet = new Set(JSON.parse(localStorage.getItem(SHORTLIST_KEY) || '[]'));
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 1800);
+    }
+
+    function copyCourseCode(code) {
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(code).then(() => showToast(`✓ Copied ${code}`)).catch(() => showToast(code));
+      } else {
+        showToast(code);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
 
     const GENERIC_TITLES = new Set([
       'independent study', 'independent studies', 'seminar', 'project', 'major project',
@@ -526,6 +794,34 @@
       localStorage.setItem(COMPLETED_KEY, JSON.stringify([...completedSet].sort()));
       renderCompletedUI();
       applyFilters();
+    }
+
+    function saveShortlist() {
+      localStorage.setItem(SHORTLIST_KEY, JSON.stringify([...shortlistSet].sort()));
+      renderShortlistUI();
+      // Refresh visible cards without resetting scroll/pagination
+      document.querySelectorAll('.shortlist-card-btn').forEach(btn => {
+        const c = courseByCode.get(btn.dataset.code);
+        if (!c) return;
+        const added = isCourseShortlisted(c);
+        btn.classList.toggle('added', added);
+        btn.textContent = added ? '✓ Shortlisted' : '+ Shortlist';
+      });
+    }
+
+    function isCourseShortlisted(c) {
+      if (shortlistSet.has(c.code)) return true;
+      return (c.aliases || []).some(a => shortlistSet.has(a));
+    }
+
+    function toggleShortlist(c) {
+      if (isCourseShortlisted(c)) {
+        shortlistSet.delete(c.code);
+        (c.aliases || []).forEach(a => shortlistSet.delete(a));
+      } else {
+        shortlistSet.add(c.code);
+      }
+      saveShortlist();
     }
 
     function isCourseDone(c) {
@@ -649,6 +945,32 @@
 
         result.push(primary);
       }
+
+      // Build lookup & reverse-prerequisite ("Unlocks") indexes
+      courseByCode = new Map();
+      unlocksMap = new Map();
+      for (const c of result) {
+        courseByCode.set(c.code, c);
+        for (const a of c.aliases) courseByCode.set(a, c);
+      }
+      for (const c of result) {
+        if (!c.prerequisites) continue;
+        const matches = [...c.prerequisites.matchAll(/\b([A-Z]{2,5})\s*(\d{3,4}[A-Z]?)\b/g)];
+        const seenTargets = new Set();
+        for (const m of matches) {
+          const reqCode = normalizeCode(`${m[1]} ${m[2]}`);
+          const target = courseByCode.get(reqCode);
+          const key = target ? target.code : reqCode;
+          if (seenTargets.has(key) || key === c.code) continue;
+          seenTargets.add(key);
+          if (!unlocksMap.has(key)) unlocksMap.set(key, []);
+          unlocksMap.get(key).push(c);
+        }
+      }
+      for (const list of unlocksMap.values()) {
+        list.sort((a, b) => a.code.localeCompare(b.code));
+      }
+
       return result;
     }
 
@@ -669,48 +991,147 @@
       });
     }
 
+    function renderShortlistUI() {
+      const items = [...shortlistSet].map(code => ({
+        code,
+        course: courseByCode.get(code)
+      }));
+      let totalCredits = 0;
+      items.forEach(({ course }) => {
+        if (course && course.units) totalCredits += parseFloat(course.units) || 0;
+      });
+      const creditsStr = Number.isInteger(totalCredits) ? totalCredits : totalCredits.toFixed(2).replace(/\.?0+$/, '');
+      document.getElementById('toggleShortlistBtn').textContent = `📋 Shortlist (${items.length} · ${creditsStr} cr)`;
+      document.getElementById('shortlistCreditsText').textContent = `${creditsStr} / ${MAX_CREDITS} credits`;
+
+      const pct = Math.min(100, (totalCredits / MAX_CREDITS) * 100);
+      const bar = document.getElementById('creditBarFill');
+      bar.style.width = `${pct}%`;
+      bar.classList.toggle('over', totalCredits > MAX_CREDITS);
+
+      const listEl = document.getElementById('shortlistItems');
+      listEl.innerHTML = '';
+      if (items.length === 0) {
+        listEl.innerHTML = '<p style="color:var(--muted); font-size:0.84rem; text-align:center; padding:24px 8px;">No courses shortlisted yet.<br>Click <strong>+ Shortlist</strong> on any course to plan your semester.</p>';
+        return;
+      }
+
+      items.sort((a, b) => a.code.localeCompare(b.code)).forEach(({ code, course }) => {
+        const row = document.createElement('div');
+        row.className = 'drawer-item';
+        const displayCode = course ? course.code : code;
+        const displayTitle = course ? course.title : 'Unknown course';
+        const unitsText = course?.units ? `${course.units} cr` : '—';
+        row.innerHTML = `
+          <div class="drawer-item-info">
+            <div class="drawer-item-code">${escapeHtml(displayCode)}</div>
+            <div class="drawer-item-title">${escapeHtml(displayTitle)}</div>
+          </div>
+          <div class="drawer-item-right">
+            <span class="pill" style="font-size:0.74rem;">${unitsText}</span>
+            <button class="drawer-remove" title="Remove from shortlist" aria-label="Remove ${escapeHtml(displayCode)}">✕</button>
+          </div>
+        `;
+        row.querySelector('.drawer-remove').addEventListener('click', e => {
+          e.stopPropagation();
+          shortlistSet.delete(code);
+          if (course) {
+            shortlistSet.delete(course.code);
+            course.aliases.forEach(a => shortlistSet.delete(a));
+          }
+          saveShortlist();
+        });
+        if (course) {
+          row.addEventListener('click', () => openModal(course));
+        }
+        listEl.appendChild(row);
+      });
+    }
+
+    function formatPrereqHTML(text, expandedDone) {
+      const codeRegex = /\b([A-Z]{2,5})\s*(\d{3,4}[A-Z]?)\b/g;
+      let html = '';
+      let lastIdx = 0;
+      for (const m of text.matchAll(codeRegex)) {
+        html += escapeHtml(text.slice(lastIdx, m.index));
+        const normCode = normalizeCode(`${m[1]} ${m[2]}`);
+        const target = courseByCode.get(normCode);
+        const isDone = expandedDone.has(normCode) || (target && isCourseDone(target));
+        const cls = isDone ? 'done' : (target ? 'missing' : 'unknown');
+        const titleAttr = target ? `${escapeHtml(target.code)} — ${escapeHtml(target.title)}` : 'Course not found in catalog';
+        html += `<button type="button" class="prereq-pill ${cls}" data-code="${escapeHtml(normCode)}" title="${titleAttr}">${escapeHtml(m[0])}</button>`;
+        lastIdx = m.index + m[0].length;
+      }
+      html += escapeHtml(text.slice(lastIdx));
+      return html;
+    }
+
     function openModal(c) {
       const comps = Array.isArray(c.components) && c.components.length ? c.components.join(', ') : '—';
       const done = isCourseDone(c);
+      const shortlisted = isCourseShortlisted(c);
+      const expandedDone = getExpandedCompletedSet();
+      const unlocks = unlocksMap.get(c.code) || [];
+
       document.getElementById('modalContent').innerHTML = `
         <button class="modal-close" id="closeModalBtn" aria-label="Close">✕</button>
         <div class="code-group">
-          <span class="code">${c.code}</span>
-          ${c.aliases.length ? `<span class="pill" style="font-size:0.75rem;">Also: ${c.aliases.join(', ')}</span>` : ''}
+          <span class="code" id="modalCopyCode" title="Click to copy code">${escapeHtml(c.code)}</span>
+          ${c.aliases.length ? `<span class="pill" style="font-size:0.75rem;">Also: ${escapeHtml(c.aliases.join(', '))}</span>` : ''}
         </div>
-        <h2>${c.title}</h2>
-        <div class="modal-dept">${c.department}${c.school ? ' · ' + c.school : ''}</div>
+        <h2>${escapeHtml(c.title)}</h2>
+        <div class="modal-dept">${escapeHtml(c.department)}${c.school ? ' · ' + escapeHtml(c.school) : ''}</div>
 
         <div class="modal-actions">
           <button id="modalMarkDoneBtn" class="theme-btn glass" style="${done ? 'color:var(--green); border-color:var(--green);' : ''}">
             ${done ? '✓ Completed (Click to undo)' : '+ Mark as Completed'}
           </button>
+          <button id="modalShortlistBtn" class="theme-btn glass" style="${shortlisted ? 'color:var(--accent); border-color:var(--accent);' : ''}">
+            ${shortlisted ? '✓ In Shortlist' : '+ Shortlist'}
+          </button>
         </div>
 
         ${c.hasDetails ? `
           <div class="meta-grid">
-            <div class="meta-box"><div class="meta-label">Credits</div><div class="meta-val">${c.units || '—'}</div></div>
-            <div class="meta-box"><div class="meta-label">Career</div><div class="meta-val">${c.career || '—'}</div></div>
-            <div class="meta-box"><div class="meta-label">Components</div><div class="meta-val">${comps}</div></div>
+            <div class="meta-box"><div class="meta-label">Credits</div><div class="meta-val">${escapeHtml(c.units || '—')}</div></div>
+            <div class="meta-box"><div class="meta-label">Career</div><div class="meta-val">${escapeHtml(c.career || '—')}</div></div>
+            <div class="meta-box"><div class="meta-label">Components</div><div class="meta-val">${escapeHtml(comps)}</div></div>
           </div>
           ${c.prerequisites ? `
             <div class="modal-section">
               <h3>Prerequisites</h3>
-              <p>${c.prerequisites}</p>
+              <p>${formatPrereqHTML(c.prerequisites, expandedDone)}</p>
+            </div>
+          ` : ''}
+          ${unlocks.length ? `
+            <div class="modal-section">
+              <h3>Required For (${unlocks.length})</h3>
+              <div class="unlocks-list">
+                ${unlocks.map(u => `<button type="button" class="unlock-pill" data-code="${escapeHtml(u.code)}"><span>${escapeHtml(u.code)}</span> ${escapeHtml(u.title)}</button>`).join('')}
+              </div>
             </div>
           ` : ''}
           <div class="modal-section">
             <h3>Description</h3>
-            <p>${c.description || 'No description listed in the university catalog.'}</p>
+            <p>${escapeHtml(c.description || 'No description listed in the university catalog.')}</p>
           </div>
         ` : `
           <div class="modal-section">
             <p style="color: var(--muted);">Detailed info hasn't been crawled for this course yet.</p>
           </div>
+          ${unlocks.length ? `
+            <div class="modal-section">
+              <h3>Required For (${unlocks.length})</h3>
+              <div class="unlocks-list">
+                ${unlocks.map(u => `<button type="button" class="unlock-pill" data-code="${escapeHtml(u.code)}"><span>${escapeHtml(u.code)}</span> ${escapeHtml(u.title)}</button>`).join('')}
+              </div>
+            </div>
+          ` : ''}
         `}
       `;
       document.getElementById('modalOverlay').classList.remove('hidden');
       document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+      document.getElementById('modalCopyCode').addEventListener('click', () => copyCourseCode(c.code));
       document.getElementById('modalMarkDoneBtn').addEventListener('click', () => {
         if (done) {
           completedSet.delete(c.code);
@@ -721,6 +1142,16 @@
         saveCompleted();
         openModal(c);
       });
+      document.getElementById('modalShortlistBtn').addEventListener('click', () => {
+        toggleShortlist(c);
+        openModal(c);
+      });
+      document.querySelectorAll('#modalContent .prereq-pill, #modalContent .unlock-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = courseByCode.get(btn.dataset.code);
+          if (target) openModal(target);
+        });
+      });
     }
 
     function closeModal() {
@@ -729,11 +1160,11 @@
     document.getElementById('modalOverlay').addEventListener('click', e => {
       if (e.target.id === 'modalOverlay') closeModal();
     });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
     function populateDropdowns() {
-      const deptCounts = {}, careers = new Set(), units = new Set();
+      const schoolCounts = {}, deptCounts = {}, careers = new Set(), units = new Set();
       activeCourses.forEach(c => {
+        if (c.school) schoolCounts[c.school] = (schoolCounts[c.school] || 0) + 1;
         const label = `${c.subject} — ${c.department}`;
         deptCounts[label] = (deptCounts[label] || 0) + 1;
         if (c.career) careers.add(c.career);
@@ -753,31 +1184,69 @@
         sel.value = prev;
       };
 
+      fill('schoolFilter', 'All Schools', Object.keys(schoolCounts).sort().map(s => ({ val: s, text: `${s} (${schoolCounts[s]})` })));
       fill('deptFilter', 'All Departments', Object.keys(deptCounts).sort().map(l => ({ val: l, text: `${l} (${deptCounts[l]})` })));
       fill('careerFilter', 'All Careers', [...careers].sort().map(v => ({ val: v, text: v })));
       fill('unitsFilter', 'All Credits', [...units].sort((a, b) => parseFloat(a) - parseFloat(b)).map(v => ({ val: v, text: `${v} units` })));
     }
 
+    function loadFromUrlHash() {
+      const hash = window.location.hash.replace(/^#/, '');
+      if (!hash) return;
+      const params = new URLSearchParams(hash);
+      const doneParam = params.get('done');
+      const planParam = params.get('plan');
+      let changed = false;
+      if (doneParam) {
+        doneParam.split(',').map(normalizeCode).filter(Boolean).forEach(code => {
+          completedSet.add(code);
+          changed = true;
+        });
+        if (changed) localStorage.setItem(COMPLETED_KEY, JSON.stringify([...completedSet].sort()));
+      }
+      if (planParam) {
+        let planChanged = false;
+        planParam.split(',').map(normalizeCode).filter(Boolean).forEach(code => {
+          shortlistSet.add(code);
+          planChanged = true;
+        });
+        if (planChanged) localStorage.setItem(SHORTLIST_KEY, JSON.stringify([...shortlistSet].sort()));
+      }
+    }
+
     function initApp(rawData) {
       rawCleaned = cleanCourses(rawData);
       activeCourses = buildCourseList(document.getElementById('groupDupesToggle').checked);
+      loadFromUrlHash();
 
       document.getElementById('dropzone').classList.add('hidden');
       document.getElementById('app').classList.remove('hidden');
       document.getElementById('reloadFileBtn').classList.remove('hidden');
       document.getElementById('toggleCompletedBtn').classList.remove('hidden');
+      document.getElementById('toggleShortlistBtn').classList.remove('hidden');
 
       populateDropdowns();
       renderCompletedUI();
+      renderShortlistUI();
       applyFilters();
+    }
+
+    function hasLabComponent(c) {
+      if (Array.isArray(c.components) && c.components.length > 0) {
+        return c.components.some(comp => /\b(lab|laboratory|practical)\b/i.test(comp));
+      }
+      return /\b(lab|laboratory|practical)\b/i.test(`${c.title} ${c.description}`);
     }
 
     function applyFilters() {
       const q = document.getElementById('search').value.trim().toLowerCase();
+      const school = document.getElementById('schoolFilter').value;
       const dept = document.getElementById('deptFilter').value;
       const career = document.getElementById('careerFilter').value;
       const units = document.getElementById('unitsFilter').value;
       const level = document.getElementById('levelFilter').value;
+      const comp = document.getElementById('componentFilter').value;
+      const sortBy = document.getElementById('sortFilter').value;
       const noPrereq = document.getElementById('noPrereqToggle').checked;
       const eligibleOnly = document.getElementById('eligibleToggle').checked;
       const hideDone = document.getElementById('hideDoneToggle').checked;
@@ -785,16 +1254,29 @@
       const expandedDone = getExpandedCompletedSet();
 
       filteredCourses = activeCourses.filter(c => {
+        if (school && c.school !== school) return false;
         if (dept && `${c.subject} — ${c.department}` !== dept) return false;
         if (career && c.career !== career) return false;
         if (units && c.units !== units) return false;
         if (level && c.level !== level) return false;
+        if (comp === 'no-lab' && hasLabComponent(c)) return false;
+        if (comp === 'lab-only' && !hasLabComponent(c)) return false;
         if (noPrereq && c.prerequisites) return false;
         if (hideDone && isCourseDone(c)) return false;
         if (eligibleOnly && !isEligible(c, expandedDone)) return false;
         if (q && !c.searchBlob.includes(q)) return false;
         return true;
       });
+
+      if (sortBy === 'code-asc') {
+        filteredCourses.sort((a, b) => a.code.localeCompare(b.code));
+      } else if (sortBy === 'units-asc') {
+        filteredCourses.sort((a, b) => (parseFloat(a.units) || 0) - (parseFloat(b.units) || 0) || a.code.localeCompare(b.code));
+      } else if (sortBy === 'units-desc') {
+        filteredCourses.sort((a, b) => (parseFloat(b.units) || 0) - (parseFloat(a.units) || 0) || a.code.localeCompare(b.code));
+      } else if (sortBy === 'title-asc') {
+        filteredCourses.sort((a, b) => a.title.localeCompare(b.title));
+      }
 
       document.getElementById('resultCount').textContent =
         `Showing ${filteredCourses.length.toLocaleString()} of ${activeCourses.length.toLocaleString()} courses`;
@@ -811,23 +1293,35 @@
 
       slice.forEach(c => {
         const done = isCourseDone(c);
+        const shortlisted = isCourseShortlisted(c);
         const card = document.createElement('div');
         card.className = 'card glass';
         card.innerHTML = `
           <div class="card-top">
             <div class="code-group">
-              <span class="code">${c.code}</span>
+              <span class="code" title="Click to copy code">${escapeHtml(c.code)}</span>
               ${done ? `<span class="done-badge">✓ Done</span>` : ''}
             </div>
-            <span class="dept-badge" title="${c.department}">${c.department}</span>
+            <span class="dept-badge" title="${escapeHtml(c.department)}">${escapeHtml(c.department)}</span>
           </div>
-          <div class="title">${c.title}</div>
+          <div class="title">${escapeHtml(c.title)}</div>
           <div class="card-meta">
-            ${c.units ? `<span class="pill">${c.units} units</span>` : ''}
-            ${c.career ? `<span class="pill">${c.career}</span>` : ''}
-            ${c.aliases.length ? `<span class="pill">also: ${c.aliases.join(', ')}</span>` : ''}
+            ${c.units ? `<span class="pill">${escapeHtml(c.units)} units</span>` : ''}
+            ${c.career ? `<span class="pill">${escapeHtml(c.career)}</span>` : ''}
+            ${c.aliases.length ? `<span class="pill">also: ${escapeHtml(c.aliases.join(', '))}</span>` : ''}
+            <button type="button" class="shortlist-card-btn ${shortlisted ? 'added' : ''}" data-code="${escapeHtml(c.code)}">
+              ${shortlisted ? '✓ Shortlisted' : '+ Shortlist'}
+            </button>
           </div>
         `;
+        card.querySelector('.code').addEventListener('click', e => {
+          e.stopPropagation();
+          copyCourseCode(c.code);
+        });
+        card.querySelector('.shortlist-card-btn').addEventListener('click', e => {
+          e.stopPropagation();
+          toggleShortlist(c);
+        });
         card.addEventListener('click', () => openModal(c));
         frag.appendChild(card);
       });
@@ -838,7 +1332,7 @@
     }
 
     // --- Event Listeners ---
-    ['search', 'deptFilter', 'careerFilter', 'unitsFilter', 'levelFilter'].forEach(id => {
+    ['search', 'schoolFilter', 'deptFilter', 'careerFilter', 'unitsFilter', 'levelFilter', 'componentFilter', 'sortFilter'].forEach(id => {
       document.getElementById(id).addEventListener(id === 'search' ? 'input' : 'change', applyFilters);
     });
 
@@ -861,9 +1355,10 @@
 
     document.getElementById('loadMore').addEventListener('click', renderMore);
     document.getElementById('resetFilters').addEventListener('click', () => {
-      ['search', 'deptFilter', 'careerFilter', 'unitsFilter', 'levelFilter'].forEach(id => {
+      ['search', 'schoolFilter', 'deptFilter', 'careerFilter', 'unitsFilter', 'levelFilter', 'componentFilter'].forEach(id => {
         document.getElementById(id).value = '';
       });
+      document.getElementById('sortFilter').value = 'code-asc';
       ['noPrereqToggle', 'eligibleToggle', 'hideDoneToggle'].forEach(id => {
         document.getElementById(id).checked = false;
       });
@@ -873,7 +1368,38 @@
       applyFilters();
     });
 
-    // Completed courses drawer
+    // Shortlist Drawer
+    const closeShortlist = () => document.getElementById('shortlistOverlay').classList.add('hidden');
+    document.getElementById('toggleShortlistBtn').addEventListener('click', () => {
+      document.getElementById('shortlistOverlay').classList.toggle('hidden');
+    });
+    document.getElementById('closeShortlistBtn').addEventListener('click', closeShortlist);
+    document.getElementById('shortlistOverlay').addEventListener('click', e => {
+      if (e.target.id === 'shortlistOverlay') closeShortlist();
+    });
+    document.getElementById('clearShortlistBtn').addEventListener('click', () => {
+      shortlistSet.clear();
+      saveShortlist();
+    });
+
+    // Keyboard Shortcuts
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeModal();
+        closeShortlist();
+        return;
+      }
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        e.preventDefault();
+        const searchEl = document.getElementById('search');
+        searchEl.focus();
+        searchEl.select();
+      }
+    });
+
+    // Completed courses drawer & Profile Import/Export/Share
     document.getElementById('toggleCompletedBtn').addEventListener('click', () => {
       document.getElementById('completedPanel').classList.toggle('hidden');
     });
@@ -892,6 +1418,63 @@
     document.getElementById('clearCompletedBtn').addEventListener('click', () => {
       completedSet.clear();
       saveCompleted();
+    });
+
+    document.getElementById('shareUrlBtn').addEventListener('click', () => {
+      const params = new URLSearchParams();
+      if (completedSet.size) params.set('done', [...completedSet].sort().join(','));
+      if (shortlistSet.size) params.set('plan', [...shortlistSet].sort().join(','));
+      const hashStr = params.toString();
+      history.replaceState(null, '', hashStr ? `#${hashStr}` : window.location.pathname + window.location.search);
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(window.location.href)
+          .then(() => showToast('✓ Shareable URL copied!'))
+          .catch(() => showToast('URL updated in address bar'));
+      } else {
+        showToast('URL updated in address bar');
+      }
+    });
+
+    document.getElementById('exportProfileBtn').addEventListener('click', () => {
+      const payload = {
+        completed: [...completedSet].sort(),
+        shortlist: [...shortlistSet].sort()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'snu-course-profile.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('✓ Profile exported');
+    });
+
+    document.getElementById('importProfileBtn').addEventListener('click', () => {
+      document.getElementById('importProfileInput').click();
+    });
+    document.getElementById('importProfileInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (Array.isArray(data.completed)) {
+            completedSet = new Set(data.completed.map(normalizeCode).filter(Boolean));
+          }
+          if (Array.isArray(data.shortlist)) {
+            shortlistSet = new Set(data.shortlist.map(normalizeCode).filter(Boolean));
+          }
+          saveCompleted();
+          saveShortlist();
+          showToast('✓ Profile imported');
+        } catch (err) {
+          showToast('Invalid profile JSON');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
     });
 
     document.getElementById('reloadFileBtn').addEventListener('click', () => {
