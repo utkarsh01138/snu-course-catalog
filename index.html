@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SNU Course Catalog</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --text: #0f172a;
+      --muted: #475569;
+      --glass-bg: rgba(255, 255, 255, 0.58);
+      --glass-bg-hover: rgba(255, 255, 255, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.65);
+      --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      --glass-shadow: 0 8px 32px rgba(15, 23, 42, 0.08);
+      --input-bg: rgba(255, 255, 255, 0.65);
+      --accent: #007aff;
+      --accent-soft: rgba(0, 122, 255, 0.13);
+      --green: #15803d;
+      --green-soft: rgba(22, 163, 74, 0.14);
+      --badge-bg: rgba(15, 23, 42, 0.06);
+      --modal-backdrop: rgba(15, 23, 42, 0.35);
+      --bg-gradient:
+        radial-gradient(at 15% 15%, rgba(147, 197, 253, 0.75) 0px, transparent 50%),
+        radial-gradient(at 85% 10%, rgba(196, 181, 253, 0.7) 0px, transparent 50%),
+        radial-gradient(at 80% 85%, rgba(167, 243, 208, 0.65) 0px, transparent 50%),
+        radial-gradient(at 15% 85%, rgba(253, 186, 116, 0.45) 0px, transparent 50%),
+        #e2e8f0;
+    }
+
+    [data-theme="dark"] {
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --glass-bg: rgba(24, 24, 27, 0.62);
+      --glass-bg-hover: rgba(39, 39, 42, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+      --input-bg: rgba(9, 9, 11, 0.65);
+      --accent: #e4e4e7;
+      --accent-soft: rgba(255, 255, 255, 0.12);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.14);
+      --badge-bg: rgba(255, 255, 255, 0.08);
+      --modal-backdrop: rgba(0, 0, 0, 0.65);
+      --bg-gradient:
+        radial-gradient(at 15% 15%, rgba(212, 212, 216, 0.14) 0px, transparent 52%),
+        radial-gradient(at 85% 10%, rgba(161, 161, 170, 0.11) 0px, transparent 50%),
+        radial-gradient(at 80% 85%, rgba(113, 113, 122, 0.12) 0px, transparent 55%),
+        radial-gradient(at 15% 85%, rgba(255, 255, 255, 0.06) 0px, transparent 50%),
+        #050506;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Alsina Ultrajada", "AlsinaUltrajada", "JetBrains Mono", ui-monospace, monospace;
+      background: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 28px 18px 72px;
+      -webkit-font-smoothing: antialiased;
+      transition: color 0.25s ease;
+    }
+
+    input, select, button { font-family: inherit; }
+
+    .container { max-width: 1120px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    h1 { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; }
+    .subtitle { color: var(--muted); font-size: 0.92rem; margin-top: 2px; }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-highlight), var(--glass-shadow);
+    }
+
+    .theme-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+      white-space: nowrap;
+    }
+    .theme-btn:hover { background: var(--glass-bg-hover); transform: translateY(-1px); }
+
+    /* Controls */
+    .controls-wrap {
+      padding: 14px;
+      border-radius: 18px;
+      position: sticky;
+      top: 14px;
+      z-index: 20;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 2fr 1.2fr 0.9fr 0.9fr 0.8fr;
+      gap: 8px;
+    }
+    @media (max-width: 900px) {
+      .controls-row { grid-template-columns: 1fr 1fr; }
+      .controls-wrap { position: static; }
+    }
+    @media (max-width: 560px) {
+      .controls-row { grid-template-columns: 1fr; }
+    }
+
+    .toggles-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .toggle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--badge-bg);
+      border: 1px solid var(--glass-border);
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+    .toggle-chip input { display: none; }
+    .toggle-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      font-size: 0.86rem;
+      background: var(--input-bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input::placeholder { color: var(--muted); }
+    select option { background: #18181b; color: #f4f4f5; }
+    :root:not([data-theme="dark"]) select option { background: #ffffff; color: #0f172a; }
+
+    input[type="text"]:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.22);
+    }
+
+    /* Completed Courses Bar */
+    .completed-panel {
+      padding: 12px 14px;
+      border-radius: 16px;
+      margin-bottom: 16px;
+    }
+    .completed-top {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .completed-top input { flex: 1; min-width: 220px; }
+    .chips-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .chips-list:empty { display: none; }
+    .course-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid transparent;
+    }
+    .course-chip button {
+      background: none;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+      font-size: 0.8rem;
+      line-height: 1;
+      opacity: 0.75;
+    }
+    .course-chip button:hover { opacity: 1; }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+      padding: 0 6px;
+    }
+
+    .btn-link {
+      background: none;
+      border: none;
+      color: var(--accent);
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 500;
+    }
+    .btn-link:hover { text-decoration: underline; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      border-radius: 16px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+    }
+    .card:hover { background: var(--glass-bg-hover); transform: translateY(-2px); }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .code-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .code {
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 9px;
+      border-radius: 8px;
+    }
+
+    .done-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--green);
+      background: var(--green-soft);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .dept-badge {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--muted);
+      background: var(--badge-bg);
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 175px;
+    }
+
+    .title { font-size: 0.96rem; font-weight: 600; color: var(--text); }
+
+    .card-meta {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: auto;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+    .pill {
+      background: var(--badge-bg);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--modal-backdrop);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal-overlay.hidden { display: none; }
+
+    .modal {
+      width: 100%;
+      max-width: 620px;
+      max-height: 85vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 26px 28px;
+      position: relative;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--badge-bg);
+      color: var(--text);
+      font-size: 1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-close:hover { background: var(--glass-bg-hover); }
+
+    .modal h2 { font-size: 1.3rem; margin: 10px 0 4px; padding-right: 32px; }
+    .modal-dept { color: var(--muted); font-size: 0.88rem; margin-bottom: 14px; }
+
+    .modal-actions { margin-bottom: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .meta-box {
+      background: var(--badge-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .meta-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .meta-val { font-size: 0.9rem; font-weight: 600; margin-top: 2px; }
+
+    .modal-section { margin-top: 16px; }
+    .modal-section h3 { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+    .modal-section p { font-size: 0.92rem; line-height: 1.6; color: var(--text); }
+
+    .dropzone {
+      border-radius: 20px;
+      padding: 44px 24px;
+      text-align: center;
+      margin-top: 24px;
+    }
+    .dropzone input[type="file"] { width: auto; margin-top: 14px; cursor: pointer; }
+    .hidden { display: none; }
+
+    .load-more {
+      display: block;
+      margin: 28px auto 0;
+      padding: 11px 28px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .load-more:hover { background: var(--glass-bg-hover); transform: translateY(-1px); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>SNU Course Catalog</h1>
+        <p class="subtitle">Fast, searchable university course directory</p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="toggleCompletedBtn" class="theme-btn glass hidden">✓ My Courses (0)</button>
+        <button id="reloadFileBtn" class="theme-btn glass hidden" title="Load a newer courses.json">↻ Load JSON</button>
+        <button id="themeToggle" class="theme-btn glass" aria-label="Toggle theme">🌙 Dark</button>
+      </div>
+    </header>
+
+    <div id="dropzone" class="dropzone glass hidden">
+      <p><strong>Load your <code>courses.json</code> file</strong></p>
+      <p class="subtitle">Select your downloaded file once or serve this folder locally.</p>
+      <input type="file" id="fileInput" accept=".json" />
+    </div>
+
+    <div id="app" class="hidden">
+      <!-- Completed Courses Drawer -->
+      <div id="completedPanel" class="completed-panel glass hidden">
+        <div class="completed-top">
+          <input type="text" id="completedInput" placeholder="Add completed courses (e.g. CSD 1001, MAT 1003, PHY 1011) and press Enter..." />
+          <button id="addCompletedBtn" class="theme-btn glass">Add</button>
+          <button id="clearCompletedBtn" class="btn-link">Clear all</button>
+        </div>
+        <div id="completedChips" class="chips-list"></div>
+      </div>
+
+      <!-- Filter Controls -->
+      <div class="controls-wrap glass">
+        <div class="controls-row">
+          <input type="text" id="search" placeholder="Search code, title, prereqs, or dept..." />
+          <select id="deptFilter"><option value="">All Departments</option></select>
+          <select id="careerFilter"><option value="">All Careers</option></select>
+          <select id="unitsFilter"><option value="">All Credits</option></select>
+          <select id="levelFilter">
+            <option value="">All Levels</option>
+            <option value="1">100 / 1000</option>
+            <option value="2">200 / 2000</option>
+            <option value="3">300 / 3000</option>
+            <option value="4">400 / 4000</option>
+            <option value="pg">PG (500+)</option>
+          </select>
+        </div>
+
+        <div class="toggles-row">
+          <label class="toggle-chip" id="lblNoPrereq"><input type="checkbox" id="noPrereqToggle" />No Prereqs</label>
+          <label class="toggle-chip" id="lblEligible"><input type="checkbox" id="eligibleToggle" />Eligible Only</label>
+          <label class="toggle-chip" id="lblHideDone"><input type="checkbox" id="hideDoneToggle" />Hide Completed</label>
+          <label class="toggle-chip active" id="lblGroupDupes"><input type="checkbox" id="groupDupesToggle" checked />Group Old/New Codes</label>
+        </div>
+      </div>
+
+      <div class="stats">
+        <span id="resultCount">Loading...</span>
+        <button id="resetFilters" class="btn-link">Reset filters</button>
+      </div>
+
+      <div id="grid" class="grid"></div>
+      <button id="loadMore" class="load-more glass hidden">Load more courses</button>
+    </div>
+  </div>
+
+  <!-- Course Detail Modal -->
+  <div id="modalOverlay" class="modal-overlay hidden">
+    <div class="modal glass" id="modalContent"></div>
+  </div>
+
+  <script>
+    // --- Theme ---
+    const root = document.documentElement;
+    const themeBtn = document.getElementById('themeToggle');
+    function setTheme(mode) {
+      if (mode === 'dark') {
+        root.setAttribute('data-theme', 'dark');
+        themeBtn.textContent = '☀️ Light';
+      } else {
+        root.removeAttribute('data-theme');
+        themeBtn.textContent = '🌙 Dark';
+      }
+      try { localStorage.setItem('snu_theme', mode); } catch (e) {}
+    }
+    setTheme(localStorage.getItem('snu_theme') ||
+      (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    themeBtn.addEventListener('click', () => {
+      setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+
+    // --- State ---
+    let rawCleaned = [];
+    let activeCourses = [];
+    let filteredCourses = [];
+    let aliasMap = new Map(); // code -> Set of equivalent codes
+    let shownCount = 0;
+    const PAGE_SIZE = 60;
+
+    const COMPLETED_KEY = 'snu_completed_courses';
+    let completedSet = new Set(JSON.parse(localStorage.getItem(COMPLETED_KEY) || '[]'));
+
+    const GENERIC_TITLES = new Set([
+      'independent study', 'independent studies', 'seminar', 'project', 'major project',
+      'minor project', 'master project', 'senior project', 'internship', 'research methodology',
+      'doctoral thesis', 'mtech thesis', 'thesis', 'colloquium', 'special topics'
+    ]);
+
+    function normalizeCode(str) {
+      return (str || '').toUpperCase().replace(/\s+/g, '').replace(/^([A-Z]{2,5})(\d)/, '$1 $2').trim();
+    }
+
+    function normalizeTitle(str) {
+      return (str || '')
+        .toLowerCase()
+        .replace(/['’`]/g, '')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    }
+
+    function saveCompleted() {
+      localStorage.setItem(COMPLETED_KEY, JSON.stringify([...completedSet].sort()));
+      renderCompletedUI();
+      applyFilters();
+    }
+
+    function isCourseDone(c) {
+      if (completedSet.has(c.code)) return true;
+      return (c.aliases || []).some(a => completedSet.has(a));
+    }
+
+    function getExpandedCompletedSet() {
+      const expanded = new Set(completedSet);
+      for (const code of completedSet) {
+        const equiv = aliasMap.get(code);
+        if (equiv) equiv.forEach(e => expanded.add(e));
+      }
+      return expanded;
+    }
+
+    // Parse prerequisite text into AND-of-ORs course code groups
+    function isEligible(c, expandedDone) {
+      const pr = (c.prerequisites || '').trim();
+      if (!pr) return true;
+
+      const codeRegex = /\b([A-Z]{2,5})\s*(\d{3,4}[A-Z]?)\b/g;
+      if (!codeRegex.test(pr)) return true; // No specific course codes mentioned
+
+      // Split on AND boundaries (commas, semicolons, "and", "&")
+      const andClauses = pr.split(/(?:,|;|\band\b|&)/i);
+      for (const clause of andClauses) {
+        const matches = [...clause.matchAll(/\b([A-Z]{2,5})\s*(\d{3,4}[A-Z]?)\b/g)]
+          .map(m => `${m[1]} ${m[2]}`);
+        if (matches.length === 0) continue;
+        // At least one course in this OR-clause must be completed
+        if (!matches.some(code => expandedDone.has(code))) return false;
+      }
+      return true;
+    }
+
+    function cleanCourses(raw) {
+      return raw.map(c => {
+        let code = normalizeCode(c.code || '');
+        let subject = (c.subject || '').trim();
+        let department = (c.department || '').trim();
+        let title = (c.title || '')
+          .replace(/\*\*\*\s*view multiple offerings/gi, '')
+          .replace(/â€“/g, '–')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        if (subject === 'US' && department === 'China Relations') {
+          subject = 'CCC';
+          department = 'Core Common Curriculum';
+          if (code.startsWith('US ')) code = 'CCC ' + code.slice(3);
+        }
+
+        const numMatch = code.match(/\d+/);
+        const num = numMatch ? parseInt(numMatch[0], 10) : 0;
+        const digits = numMatch ? numMatch[0].length : 0;
+        const firstDigit = numMatch ? numMatch[0][0] : '';
+        const level = (num >= 500 && num < 1000) || num >= 5000 ? 'pg' : firstDigit;
+
+        const unitsNum = c.units ? parseFloat(c.units) : null;
+        const unitsLabel = Number.isFinite(unitsNum) ? unitsNum.toFixed(2) : '';
+        const career = (c.career || '').trim();
+        const prerequisites = (c.prerequisites || '').trim();
+        const description = (c.description || '').trim();
+        const hasDetails = Boolean(unitsLabel || career || description || prerequisites);
+
+        return {
+          ...c, code, subject, department, title,
+          normTitle: normalizeTitle(title),
+          digits, level, units: unitsLabel, career, prerequisites, description,
+          hasDetails, aliases: []
+        };
+      });
+    }
+
+    function buildCourseList(groupDupes) {
+      aliasMap = new Map();
+      const groups = new Map();
+
+      for (const c of rawCleaned) {
+        if (!groupDupes || GENERIC_TITLES.has(c.normTitle) || !c.normTitle) {
+          groups.set(`__single__${c.code}`, [c]);
+          continue;
+        }
+        const key = `${c.subject}||${c.career}||${c.normTitle}`;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(c);
+      }
+
+      const result = [];
+      for (const list of groups.values()) {
+        if (list.length === 1) {
+          const item = { ...list[0], aliases: [] };
+          item.searchBlob = `${item.code} ${item.subject} ${item.department} ${item.title} ${item.prerequisites} ${item.description}`.toLowerCase();
+          result.push(item);
+          continue;
+        }
+
+        // Prefer 4-digit code (newer), then one with more details
+        list.sort((a, b) => (b.digits - a.digits) || (b.description.length - a.description.length));
+        const primary = { ...list[0] };
+        const aliases = list.slice(1).map(x => x.code).filter(code => code !== primary.code);
+        primary.aliases = [...new Set(aliases)];
+
+        // Fill any missing detail fields from aliases
+        for (const alt of list.slice(1)) {
+          if (!primary.description && alt.description) primary.description = alt.description;
+          if (!primary.prerequisites && alt.prerequisites) primary.prerequisites = alt.prerequisites;
+          if (!primary.units && alt.units) primary.units = alt.units;
+          if (!primary.school && alt.school) primary.school = alt.school;
+          if ((!primary.components || !primary.components.length) && alt.components?.length) {
+            primary.components = alt.components;
+          }
+        }
+        primary.hasDetails = Boolean(primary.units || primary.career || primary.description || primary.prerequisites);
+        primary.searchBlob = `${primary.code} ${primary.aliases.join(' ')} ${primary.subject} ${primary.department} ${primary.title} ${primary.prerequisites} ${primary.description}`.toLowerCase();
+
+        // Register equivalence set for eligibility matching
+        const allCodes = new Set([primary.code, ...primary.aliases]);
+        for (const code of allCodes) aliasMap.set(code, allCodes);
+
+        result.push(primary);
+      }
+      return result;
+    }
+
+    function renderCompletedUI() {
+      const count = completedSet.size;
+      document.getElementById('toggleCompletedBtn').textContent = `✓ My Courses (${count})`;
+      const container = document.getElementById('completedChips');
+      container.innerHTML = '';
+      [...completedSet].sort().forEach(code => {
+        const chip = document.createElement('span');
+        chip.className = 'course-chip';
+        chip.innerHTML = `${code} <button title="Remove" aria-label="Remove ${code}">✕</button>`;
+        chip.querySelector('button').addEventListener('click', () => {
+          completedSet.delete(code);
+          saveCompleted();
+        });
+        container.appendChild(chip);
+      });
+    }
+
+    function openModal(c) {
+      const comps = Array.isArray(c.components) && c.components.length ? c.components.join(', ') : '—';
+      const done = isCourseDone(c);
+      document.getElementById('modalContent').innerHTML = `
+        <button class="modal-close" id="closeModalBtn" aria-label="Close">✕</button>
+        <div class="code-group">
+          <span class="code">${c.code}</span>
+          ${c.aliases.length ? `<span class="pill" style="font-size:0.75rem;">Also: ${c.aliases.join(', ')}</span>` : ''}
+        </div>
+        <h2>${c.title}</h2>
+        <div class="modal-dept">${c.department}${c.school ? ' · ' + c.school : ''}</div>
+
+        <div class="modal-actions">
+          <button id="modalMarkDoneBtn" class="theme-btn glass" style="${done ? 'color:var(--green); border-color:var(--green);' : ''}">
+            ${done ? '✓ Completed (Click to undo)' : '+ Mark as Completed'}
+          </button>
+        </div>
+
+        ${c.hasDetails ? `
+          <div class="meta-grid">
+            <div class="meta-box"><div class="meta-label">Credits</div><div class="meta-val">${c.units || '—'}</div></div>
+            <div class="meta-box"><div class="meta-label">Career</div><div class="meta-val">${c.career || '—'}</div></div>
+            <div class="meta-box"><div class="meta-label">Components</div><div class="meta-val">${comps}</div></div>
+          </div>
+          ${c.prerequisites ? `
+            <div class="modal-section">
+              <h3>Prerequisites</h3>
+              <p>${c.prerequisites}</p>
+            </div>
+          ` : ''}
+          <div class="modal-section">
+            <h3>Description</h3>
+            <p>${c.description || 'No description listed in the university catalog.'}</p>
+          </div>
+        ` : `
+          <div class="modal-section">
+            <p style="color: var(--muted);">Detailed info hasn't been crawled for this course yet.</p>
+          </div>
+        `}
+      `;
+      document.getElementById('modalOverlay').classList.remove('hidden');
+      document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+      document.getElementById('modalMarkDoneBtn').addEventListener('click', () => {
+        if (done) {
+          completedSet.delete(c.code);
+          c.aliases.forEach(a => completedSet.delete(a));
+        } else {
+          completedSet.add(c.code);
+        }
+        saveCompleted();
+        openModal(c);
+      });
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.add('hidden');
+    }
+    document.getElementById('modalOverlay').addEventListener('click', e => {
+      if (e.target.id === 'modalOverlay') closeModal();
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+    function populateDropdowns() {
+      const deptCounts = {}, careers = new Set(), units = new Set();
+      activeCourses.forEach(c => {
+        const label = `${c.subject} — ${c.department}`;
+        deptCounts[label] = (deptCounts[label] || 0) + 1;
+        if (c.career) careers.add(c.career);
+        if (c.units) units.add(c.units);
+      });
+
+      const fill = (id, defaultLabel, items) => {
+        const sel = document.getElementById(id);
+        const prev = sel.value;
+        sel.innerHTML = `<option value="">${defaultLabel}</option>`;
+        items.forEach(({ val, text }) => {
+          const opt = document.createElement('option');
+          opt.value = val;
+          opt.textContent = text;
+          sel.appendChild(opt);
+        });
+        sel.value = prev;
+      };
+
+      fill('deptFilter', 'All Departments', Object.keys(deptCounts).sort().map(l => ({ val: l, text: `${l} (${deptCounts[l]})` })));
+      fill('careerFilter', 'All Careers', [...careers].sort().map(v => ({ val: v, text: v })));
+      fill('unitsFilter', 'All Credits', [...units].sort((a, b) => parseFloat(a) - parseFloat(b)).map(v => ({ val: v, text: `${v} units` })));
+    }
+
+    function initApp(rawData) {
+      rawCleaned = cleanCourses(rawData);
+      activeCourses = buildCourseList(document.getElementById('groupDupesToggle').checked);
+
+      document.getElementById('dropzone').classList.add('hidden');
+      document.getElementById('app').classList.remove('hidden');
+      document.getElementById('reloadFileBtn').classList.remove('hidden');
+      document.getElementById('toggleCompletedBtn').classList.remove('hidden');
+
+      populateDropdowns();
+      renderCompletedUI();
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const q = document.getElementById('search').value.trim().toLowerCase();
+      const dept = document.getElementById('deptFilter').value;
+      const career = document.getElementById('careerFilter').value;
+      const units = document.getElementById('unitsFilter').value;
+      const level = document.getElementById('levelFilter').value;
+      const noPrereq = document.getElementById('noPrereqToggle').checked;
+      const eligibleOnly = document.getElementById('eligibleToggle').checked;
+      const hideDone = document.getElementById('hideDoneToggle').checked;
+
+      const expandedDone = getExpandedCompletedSet();
+
+      filteredCourses = activeCourses.filter(c => {
+        if (dept && `${c.subject} — ${c.department}` !== dept) return false;
+        if (career && c.career !== career) return false;
+        if (units && c.units !== units) return false;
+        if (level && c.level !== level) return false;
+        if (noPrereq && c.prerequisites) return false;
+        if (hideDone && isCourseDone(c)) return false;
+        if (eligibleOnly && !isEligible(c, expandedDone)) return false;
+        if (q && !c.searchBlob.includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('resultCount').textContent =
+        `Showing ${filteredCourses.length.toLocaleString()} of ${activeCourses.length.toLocaleString()} courses`;
+
+      document.getElementById('grid').innerHTML = '';
+      shownCount = 0;
+      renderMore();
+    }
+
+    function renderMore() {
+      const grid = document.getElementById('grid');
+      const slice = filteredCourses.slice(shownCount, shownCount + PAGE_SIZE);
+      const frag = document.createDocumentFragment();
+
+      slice.forEach(c => {
+        const done = isCourseDone(c);
+        const card = document.createElement('div');
+        card.className = 'card glass';
+        card.innerHTML = `
+          <div class="card-top">
+            <div class="code-group">
+              <span class="code">${c.code}</span>
+              ${done ? `<span class="done-badge">✓ Done</span>` : ''}
+            </div>
+            <span class="dept-badge" title="${c.department}">${c.department}</span>
+          </div>
+          <div class="title">${c.title}</div>
+          <div class="card-meta">
+            ${c.units ? `<span class="pill">${c.units} units</span>` : ''}
+            ${c.career ? `<span class="pill">${c.career}</span>` : ''}
+            ${c.aliases.length ? `<span class="pill">also: ${c.aliases.join(', ')}</span>` : ''}
+          </div>
+        `;
+        card.addEventListener('click', () => openModal(c));
+        frag.appendChild(card);
+      });
+
+      grid.appendChild(frag);
+      shownCount += slice.length;
+      document.getElementById('loadMore').classList.toggle('hidden', shownCount >= filteredCourses.length);
+    }
+
+    // --- Event Listeners ---
+    ['search', 'deptFilter', 'careerFilter', 'unitsFilter', 'levelFilter'].forEach(id => {
+      document.getElementById(id).addEventListener(id === 'search' ? 'input' : 'change', applyFilters);
+    });
+
+    const bindToggle = (inputId, labelId, onChange) => {
+      const input = document.getElementById(inputId);
+      const label = document.getElementById(labelId);
+      input.addEventListener('change', () => {
+        label.classList.toggle('active', input.checked);
+        onChange();
+      });
+    };
+    bindToggle('noPrereqToggle', 'lblNoPrereq', applyFilters);
+    bindToggle('eligibleToggle', 'lblEligible', applyFilters);
+    bindToggle('hideDoneToggle', 'lblHideDone', applyFilters);
+    bindToggle('groupDupesToggle', 'lblGroupDupes', () => {
+      activeCourses = buildCourseList(document.getElementById('groupDupesToggle').checked);
+      populateDropdowns();
+      applyFilters();
+    });
+
+    document.getElementById('loadMore').addEventListener('click', renderMore);
+    document.getElementById('resetFilters').addEventListener('click', () => {
+      ['search', 'deptFilter', 'careerFilter', 'unitsFilter', 'levelFilter'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      ['noPrereqToggle', 'eligibleToggle', 'hideDoneToggle'].forEach(id => {
+        document.getElementById(id).checked = false;
+      });
+      ['lblNoPrereq', 'lblEligible', 'lblHideDone'].forEach(id => {
+        document.getElementById(id).classList.remove('active');
+      });
+      applyFilters();
+    });
+
+    // Completed courses drawer
+    document.getElementById('toggleCompletedBtn').addEventListener('click', () => {
+      document.getElementById('completedPanel').classList.toggle('hidden');
+    });
+
+    function addCompletedFromInput() {
+      const input = document.getElementById('completedInput');
+      const parts = input.value.split(/[,;\n]+/).map(normalizeCode).filter(Boolean);
+      parts.forEach(p => completedSet.add(p));
+      input.value = '';
+      saveCompleted();
+    }
+    document.getElementById('addCompletedBtn').addEventListener('click', addCompletedFromInput);
+    document.getElementById('completedInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addCompletedFromInput();
+    });
+    document.getElementById('clearCompletedBtn').addEventListener('click', () => {
+      completedSet.clear();
+      saveCompleted();
+    });
+
+    document.getElementById('reloadFileBtn').addEventListener('click', () => {
+      document.getElementById('fileInput').click();
+    });
+    document.getElementById('fileInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const data = JSON.parse(ev.target.result);
+        try { localStorage.setItem('snu_courses_cache', ev.target.result); } catch (err) {}
+        initApp(data);
+      };
+      reader.readAsText(file);
+    });
+
+    fetch('./courses.json')
+      .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+      .then(initApp)
+      .catch(() => {
+        const cached = localStorage.getItem('snu_courses_cache');
+        if (cached) initApp(JSON.parse(cached));
+        else document.getElementById('dropzone').classList.remove('hidden');
+      });
+  </script>
+</body>
+</html>
